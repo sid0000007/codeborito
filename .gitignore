@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tooling caches
+.turbo/
+coverage/
+.eslintcache
+
+# Environment (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+
+# Local runtime data (cloned repositories, generated media) — introduced in later phases
+storage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log

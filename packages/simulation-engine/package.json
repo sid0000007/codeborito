@@ -1,0 +1,22 @@
+{
+  "name": "@app/simulation-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulation DSL schema, deterministic step engine and React renderers. Implemented in Phase 7 (Simulation engine).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --dir src --passWithNoTests"
+  },
+  "devDependencies": {
+    "@app/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
