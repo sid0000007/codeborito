@@ -1,0 +1,1 @@
+ALTER TABLE "github_webhook_events" ALTER COLUMN "installation_id" DROP NOT NULL;

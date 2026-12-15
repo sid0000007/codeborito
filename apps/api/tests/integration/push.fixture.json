@@ -1,0 +1,8 @@
+{
+  "ref": "refs/heads/main",
+  "before": "1111111111111111111111111111111111111111",
+  "after": "2222222222222222222222222222222222222222",
+  "repository": { "id": 310101, "full_name": "fixture/lesson", "owner": { "id": 310102 } },
+  "installation": { "id": 310103 },
+  "sender": { "id": 310102 }
+}

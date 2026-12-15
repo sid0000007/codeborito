@@ -1,0 +1,27 @@
+{
+  "name": "@app/github",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GitHub integration: OAuth, Octokit client, repository sync and local clones, webhook verification. Implemented in Phase 2 (Auth and GitHub integration).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --dir src --passWithNoTests"
+  },
+  "dependencies": {
+    "@octokit/rest": "^22.0.0",
+    "@app/shared": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@app/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
