@@ -1,0 +1,75 @@
+'use client';
+
+import type { HealthCheckResult } from '@app/shared';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ErrorState, LoadingState } from '@/components/ui/states';
+import { ApiClientError } from '@/lib/api-client';
+import { useReadiness } from './use-system-health';
+
+const checkLabels: Record<string, string> = {
+  database: 'PostgreSQL',
+  redis: 'Redis',
+};
+
+function CheckRow({ name, result }: { name: string; result: HealthCheckResult }) {
+  const up = result.status === 'up';
+  return (
+    <li className="flex items-center justify-between gap-4 py-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-zinc-900">{checkLabels[name] ?? name}</p>
+        {result.error ? <p className="truncate text-xs text-red-600">{result.error}</p> : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="text-xs text-zinc-500 tabular-nums">{result.latencyMs} ms</span>
+        <Badge variant={up ? 'success' : 'danger'}>{up ? 'Up' : 'Down'}</Badge>
+      </div>
+    </li>
+  );
+}
+
+/** Live view of GET /api/v1/health/ready (polled). */
+export function SystemStatusCard() {
+  const { data, error, isPending, refetch, isRefetching } = useReadiness();
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between">
+        <div className="space-y-1">
+          <CardTitle>Platform status</CardTitle>
+          <CardDescription>API dependencies, refreshed every 15 seconds.</CardDescription>
+        </div>
+        {data ? (
+          <Badge variant={data.status === 'ok' ? 'success' : 'danger'}>
+            {data.status === 'ok' ? 'Operational' : 'Degraded'}
+          </Badge>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        {isPending ? (
+          <LoadingState label="Checking services…" />
+        ) : error ? (
+          <ErrorState
+            title="API unreachable"
+            message={error.message}
+            reference={error instanceof ApiClientError ? error.requestId : undefined}
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <>
+            <ul className="divide-y divide-zinc-100">
+              {Object.entries(data.checks).map(([name, result]) => (
+                <CheckRow key={name} name={name} result={result} />
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-zinc-400">
+              {isRefetching
+                ? 'Refreshing…'
+                : `Checked at ${new Date(data.timestamp).toLocaleTimeString()}`}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
