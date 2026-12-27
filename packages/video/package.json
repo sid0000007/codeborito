@@ -1,0 +1,35 @@
+{
+  "name": "@app/video",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lesson video: scene spec, SVG scene rendering, ffmpeg composition with narration, TTS adapters and media storage (S3 / filesystem). Phase 9.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./render": "./src/render.ts",
+    "./storage": "./src/storage.ts",
+    "./tts": "./src/tts.ts",
+    "./config": "./src/config.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --dir src --passWithNoTests",
+    "render:sample": "tsx scripts/render-sample.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@resvg/resvg-js": "catalog:",
+    "ffmpeg-static": "catalog:",
+    "kokoro-js": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@app/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "tsx": "catalog:"
+  }
+}

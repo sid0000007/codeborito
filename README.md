@@ -4,7 +4,7 @@ Learn engineering from your own GitHub repositories. The platform syncs your cod
 engineering phase your project is in, and generates lectures, diagrams, simulations, narrated
 videos and a tutor grounded in your own code.
 
-> Status: **Phase 2 — GitHub App integration.** Local development only.
+> Status: **Phase 10 — keeps up with your pushes.** Local development only.
 > Architecture: [docs/architecture.md](docs/architecture.md) ·
 > Plan: [docs/development-plan.md](docs/development-plan.md) ·
 > Progress: [docs/progress.md](docs/progress.md)
@@ -27,7 +27,7 @@ Run from the repository root (PowerShell shown; use `cp` instead of `Copy-Item` 
 ```powershell
 pnpm install                     # 1. install dependencies
 Copy-Item .env.example .env      # 2. create the single root env file
-pnpm infra:up                    # 3. start Postgres + Redis and wait until healthy
+pnpm infra:up                    # 3. start Postgres, Redis and Floci (S3) and wait until healthy
 pnpm db:migrate                  # 4. apply database migrations
 pnpm dev                         # 5. start web, API and worker
 ```
@@ -67,12 +67,12 @@ Run a command for one workspace with a filter, e.g. `pnpm --filter @app/api test
 apps/
   web/        Next.js 16 learner UI (proxies /api/v1/* to the API)
   api/        Fastify 5 HTTP API
-  worker/     Background worker (BullMQ jobs from Phase 3)
+  worker/     Background worker: GitHub deliveries, repository sync and analysis (BullMQ)
 packages/
   shared/            Types, Zod schemas, error model, API envelope; ./node: logger, env loader
   db/                Drizzle schema, migrations, client
   github/            GitHub integration            (Phase 2)
-  ai-engine/         AI providers, RAG, engineering intelligence (Phases 3–5, 8–9)
+  ai-engine/         Analysis (3), LLM adapter and phase detection (4), RAG and lectures (5)
   diagram-engine/    Diagram generation            (Phase 6)
   simulation-engine/ Simulation DSL and engine     (Phase 7)
   config/            Shared tsconfig + ESLint presets
@@ -127,6 +127,116 @@ Keep that terminal open. Smee is a third-party relay: anyone with the channel UR
 deliveries. Use non-sensitive test data only. With a relay, GitHub's status reflects receipt
 by the relay; verify local acceptance via the delivery GUID in `github_webhook_events`.
 For private repositories use a webhook-only HTTPS forwarder under your control instead.
+
+### Repository sync and analysis
+
+Selecting a repository on the Repositories page starts a **sync** job: the worker fetches the
+default branch into `storage/repos/<id>.git`, records a snapshot of the head commit (files and
+recent commits) and enqueues an **analysis** job. Analysis lists languages, manifests and
+technologies, and finds engineering signals (routes, schemas, migrations, queues, auth, tests, …)
+with the file and line for each. A push to the default branch syncs again automatically.
+Open a repository from the list to see the results; job progress updates live.
+
+- **Public repositories** sync without further setup.
+- **Private repositories** need the GitHub App's private key so background jobs can act as the
+  installation: on the App's settings page, _Generate a private key_, save the `.pem` file as
+  `storage/github-app.pem` (gitignored), and set `GITHUB_APP_ID` and
+  `GITHUB_APP_PRIVATE_KEY_PATH=storage/github-app.pem` in `.env`. Tokens are requested per job,
+  scoped to one repository with read-only contents.
+- Failed jobs show their error and a **Retry** button. `job_runs` in `pnpm db:studio` shows every
+  job's status, attempts and error.
+- Files that look like secrets (`.env*`, keys, certificates, `*secret*`, `*credentials*`) are
+  listed but never read. Vendored, generated, binary and files over 512 KB are skipped.
+
+### Phases and concepts
+
+After analysis, a **phase detection** job places the repository in one of eight engineering
+phases (foundation, UI, API, data, auth, background jobs, testing, delivery) from the code's
+signals and what recent commits changed, and lists the concepts the code uses. The repository
+page shows the current phase with its reasoning and evidence, a week-by-week timeline, and
+each concept with prerequisites the code does not use yet.
+
+Detection works without any AI. To let an LLM weigh close calls, set `OPENROUTER_API_KEY` in
+`.env` (create a key at openrouter.ai) and restart the worker. The default model is
+`deepseek/deepseek-v4.1-flash` (about $0.05 / $0.24 per million input/output tokens, so each
+detection costs well under a cent); change it with `OPENROUTER_MODEL`. `LLM_DAILY_BUDGET_USD`
+(default 1) caps spend over 24 hours. The model only sees short excerpts of analysed files, with
+credential-like values redacted; its answer is checked against that evidence and discarded if it
+cites anything else. Every call is logged in the `llm_usage` table.
+
+### Lessons
+
+Each concept the code uses becomes a lesson, ordered so the phase you are working on comes first
+and prerequisites come before the lessons that need them. Opening a lesson writes its lecture
+from your own code: the worker searches an index of the repository (built after each sync) and
+the LLM must cite the excerpts it was given, which the lesson shows with file names and line
+numbers. Each lesson ends with a short quiz and a **Mark as complete** button.
+
+Lectures need `OPENROUTER_API_KEY`. The same key embeds code for semantic search
+(`OPENROUTER_EMBEDDING_MODEL`, default `openai/text-embedding-3-small`, about $0.02 per million
+tokens, so indexing a typical repository costs well under a cent and unchanged code is never
+embedded twice). Without a key the index is full-text only and lessons show a message instead
+of a lecture. A lecture costs roughly a tenth of a cent with the default model.
+
+### Diagrams
+
+After a lecture is written, the worker draws one or two diagrams for it (request flows,
+component maps or data models) and shows them in the lesson, each pointing at the files it
+depicts. The model only describes a diagram; the code turns that into Mermaid and Mermaid's own
+parser must accept it before it is stored. Without a key, or if the model's diagrams keep
+failing, the lesson gets a map of which files each part of the lecture shows.
+
+### Simulations
+
+Each lecture also gets a small interactive simulation: change a control (turn the cache off,
+raise the retry limit), then step through what happens, watching messages between the parts of
+the system and the values that change. Simulations are data run by a built-in engine, never
+generated code, and each one is test-run for every control setting before it is saved. Without
+a key, the lesson gets a step-by-step walkthrough of its code instead.
+
+### Tutor
+
+Ask questions about your repository from **Ask the tutor** on a repository or lesson page. The
+tutor searches the repository's index and the lessons generated for it, streams its answer, and
+cites what it used: `S` chips open the code (file and lines), `L` chips open the lesson.
+Citations are checked against what the tutor was actually given, and made-up ones are removed.
+The tutor runs in the API and needs `OPENROUTER_API_KEY` there too (the same `.env`).
+
+### Lesson videos
+
+A lesson can be watched as a short narrated video: press **Create video** on the lesson page.
+The worker writes a narration script for the lecture (with the LLM if a key is set, otherwise
+from the lecture itself), records it with a voice model running on your machine (Kokoro; the
+first video downloads it, about 90 MB), draws a scene for each part (code is shown with the
+discussed lines highlighted) and joins everything with ffmpeg into an MP4 with captions and
+chapters. A few minutes of narration take well under a minute to make once the voice is
+downloaded.
+
+Videos are stored in S3. Locally that is Floci, an AWS emulator started by `pnpm infra:up`
+(port 4566); set `MEDIA_STORAGE=filesystem` to keep them under `storage/media` instead.
+`TTS_PROVIDER=none` turns videos off. To check rendering on its own:
+`pnpm --filter @app/video render:sample` writes `packages/video/sample-output/lesson.mp4`.
+
+### Keeping up with your pushes
+
+Every push to a monitored repository's default branch is picked up, from the GitHub webhook
+when there is one, and otherwise by the worker checking GitHub every `POLL_INTERVAL_MINUTES`
+(default 10; the repository list shows when it last checked). The new commit is analysed
+incrementally (only changed files are read again), phases are detected again, new lessons
+appear for concepts the code now uses and lessons for concepts it dropped are retired. Lectures
+that teach code which changed are rewritten automatically (up to `LECTURE_REFRESH_MAX` per
+commit, when an LLM key is set); others show an **Update the lecture** notice listing the
+changed files.
+
+Spending is capped per day overall (`LLM_DAILY_BUDGET_USD`) and per project
+(`LLM_PROJECT_DAILY_BUDGET_USD`). The API rate-limits expensive requests (tutor questions,
+videos, lectures, syncs, sign-in) per learner; limits are listed in `.env.example`.
+
+### Trying it without a GitHub App
+
+Set `DEV_LOGIN_ENABLED=true` in `.env` (never in production), start the app, and open
+`http://localhost:<web port>/api/v1/auth/dev-login?repo=owner/name` with any public repository.
+You are signed in as a demo learner and the repository starts syncing.
 
 ### Environment files
 

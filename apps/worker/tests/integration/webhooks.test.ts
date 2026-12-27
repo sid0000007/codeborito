@@ -19,15 +19,13 @@ it('publishes a durable delivery once even when dispatch resumes after Redis alr
       await db.execute(
         sql`create temporary table github_webhook_events (like public.github_webhook_events including all) on commit drop`,
       );
-      await db
-        .insert(webhookEvents)
-        .values({
-          deliveryId: id,
-          event: 'push',
-          installationId: 42,
-          state: 'pending',
-          payload: {},
-        });
+      await db.insert(webhookEvents).values({
+        deliveryId: id,
+        event: 'push',
+        installationId: 42,
+        state: 'pending',
+        payload: {},
+      });
       await publishPending(db, queue);
       await db.update(webhookEvents).set({ state: 'pending' });
       await publishPending(db, queue);

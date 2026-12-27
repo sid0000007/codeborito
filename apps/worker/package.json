@@ -14,14 +14,27 @@
     "test:integration": "vitest run --dir tests/integration"
   },
   "dependencies": {
-    "bullmq": "^5.60.0",
+    "@app/ai-engine": "workspace:*",
     "@app/db": "workspace:*",
+    "@app/diagram-engine": "workspace:*",
+    "@app/github": "workspace:*",
     "@app/shared": "workspace:*",
+    "@app/simulation-engine": "workspace:*",
+    "@app/video": "workspace:*",
+    "@aws-sdk/client-s3": "catalog:",
+    "@octokit/rest": "^22.0.0",
+    "@resvg/resvg-js": "catalog:",
+    "bullmq": "^5.60.0",
     "drizzle-orm": "catalog:",
+    "ffmpeg-static": "catalog:",
     "ioredis": "catalog:",
+    "jsdom": "catalog:",
+    "kokoro-js": "catalog:",
+    "mermaid": "catalog:",
     "pino": "catalog:",
     "pino-pretty": "catalog:",
     "postgres": "catalog:",
+    "typescript": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

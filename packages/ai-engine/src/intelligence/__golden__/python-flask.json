@@ -1,0 +1,273 @@
+{
+  "fileKinds": {
+    "app.py": [
+      "config.env",
+      "db.orm",
+      "http.route",
+      "http.server"
+    ],
+    "models.py": [
+      "db.orm",
+      "db.schema"
+    ],
+    "tests/test_app.py": [
+      "testing.unit"
+    ]
+  },
+  "summary": {
+    "analyzerVersion": 3,
+    "fileCount": 4,
+    "totalBytes": 1083,
+    "analysedFiles": 4,
+    "skipped": {},
+    "languages": [
+      {
+        "language": "Python",
+        "files": 3,
+        "lines": 42,
+        "bytes": 1021
+      }
+    ],
+    "manifests": [
+      {
+        "path": "requirements.txt",
+        "ecosystem": "pypi",
+        "name": null,
+        "dependencies": [
+          {
+            "name": "flask",
+            "version": ">=3.0",
+            "scope": "runtime",
+            "line": 2
+          },
+          {
+            "name": "sqlalchemy",
+            "version": "==2.0.30",
+            "scope": "runtime",
+            "line": 3
+          },
+          {
+            "name": "pydantic",
+            "version": ">=2",
+            "scope": "runtime",
+            "line": 4
+          },
+          {
+            "name": "pytest",
+            "version": "==8.2.0",
+            "scope": "runtime",
+            "line": 5
+          }
+        ]
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "app.py",
+      "bytes": 591,
+      "language": "Python",
+      "skipReason": null
+    },
+    {
+      "path": "models.py",
+      "bytes": 290,
+      "language": "Python",
+      "skipReason": null
+    },
+    {
+      "path": "requirements.txt",
+      "bytes": 62,
+      "language": null,
+      "skipReason": null
+    },
+    {
+      "path": "tests/test_app.py",
+      "bytes": 140,
+      "language": "Python",
+      "skipReason": null
+    }
+  ],
+  "technologies": [
+    {
+      "key": "flask",
+      "name": "Flask",
+      "category": "backend",
+      "version": ">=3.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "requirements.txt",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "key": "lang:python",
+      "name": "Python",
+      "category": "language",
+      "version": null,
+      "confidence": 1,
+      "evidence": [
+        {
+          "path": "app.py",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "key": "sqlalchemy",
+      "name": "SQLAlchemy",
+      "category": "orm",
+      "version": "==2.0.30",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "requirements.txt",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "key": "pytest",
+      "name": "pytest",
+      "category": "testing",
+      "version": "==8.2.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "requirements.txt",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "key": "pydantic",
+      "name": "Pydantic",
+      "category": "validation",
+      "version": ">=2",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "requirements.txt",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "kind": "config.env",
+      "key": "os-environ",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "app.py",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "kind": "db.orm",
+      "key": "sqlalchemy",
+      "occurrences": 4,
+      "confidence": 0.76,
+      "evidence": [
+        {
+          "path": "app.py",
+          "startLine": 4,
+          "endLine": 4
+        },
+        {
+          "path": "app.py",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "path": "models.py",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "models.py",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "kind": "db.schema",
+      "key": "python-model",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "models.py",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "path": "models.py",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "kind": "http.route",
+      "key": "python-decorator",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "app.py",
+          "startLine": 13,
+          "endLine": 13
+        },
+        {
+          "path": "app.py",
+          "startLine": 19,
+          "endLine": 19
+        }
+      ]
+    },
+    {
+      "kind": "http.server",
+      "key": "flask",
+      "occurrences": 1,
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "path": "app.py",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "kind": "testing.unit",
+      "key": "pytest",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "tests/test_app.py",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "tests/test_app.py",
+          "startLine": 4,
+          "endLine": 4
+        }
+      ]
+    }
+  ]
+}

@@ -5,3 +5,5 @@ dist
 coverage
 pnpm-lock.yaml
 packages/db/drizzle/meta
+packages/ai-engine/fixtures/
+packages/ai-engine/src/**/__golden__/

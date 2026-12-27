@@ -4,6 +4,13 @@
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Simulation player: a value that just changed flashes, then settles. */
+  --animate-flash: flash 1.2s ease-out;
+  @keyframes flash {
+    from {
+      background-color: var(--color-amber-200);
+    }
+  }
 }
 
 :root {

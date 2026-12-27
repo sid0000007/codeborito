@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { apiClient } from '@/lib/api';
 import { ApiClientError } from '@/lib/api-client';
+import { learningKeys } from '@/features/jobs/api';
+import { ConnectedRepositories } from '@/features/repositories/connected-repositories';
 
 const key = ['github', 'workspace'] as const;
 export default function RepositoriesPage() {
@@ -35,7 +37,10 @@ function RepositorySettings() {
         body,
         schema: z.object({ selected: z.boolean() }),
       }),
-    onSuccess: () => cache.invalidateQueries({ queryKey: key }),
+    onSuccess: () => {
+      void cache.invalidateQueries({ queryKey: key });
+      void cache.invalidateQueries({ queryKey: learningKeys.repositories });
+    },
   });
   const logout = useMutation({
     mutationFn: () =>
@@ -71,15 +76,26 @@ function RepositorySettings() {
       ) : error ? (
         <div className="space-y-4">
           {error instanceof ApiClientError && error.status === 401 ? (
-            <p>{error.message}</p>
+            <>
+              <p>{error.message}</p>
+              {connect}
+            </>
           ) : (
-            <ErrorState
-              title="GitHub connection unavailable"
-              message={error.message}
-              onRetry={() => void workspace.refetch()}
-            />
+            <>
+              {/* Without a GitHub App (e.g. the local demo sign-in) repositories that are
+                  already connected still work; only connecting new ones needs GitHub. */}
+              <p className="text-sm text-zinc-500">
+                Connecting new repositories is unavailable: {error.message}{' '}
+                <Button variant="ghost" onClick={() => void workspace.refetch()}>
+                  Retry
+                </Button>
+              </p>
+              <section className="space-y-3">
+                <h2 className="font-semibold">Connected repositories</h2>
+                <ConnectedRepositories />
+              </section>
+            </>
           )}
-          {error instanceof ApiClientError && error.status === 401 && connect}
         </div>
       ) : (
         data && (
@@ -93,19 +109,9 @@ function RepositorySettings() {
             <a className="underline" href={data.installUrl}>
               Install or configure the GitHub App
             </a>
-            <section>
+            <section className="space-y-3">
               <h2 className="font-semibold">Connected repositories</h2>
-              {data.groups.some((g) => g.repos.some((r) => r.selected)) ? (
-                <ul>
-                  {data.groups.flatMap((g) =>
-                    g.repos
-                      .filter((r) => r.selected)
-                      .map((r) => <li key={r.githubId}>{r.fullName}</li>),
-                  )}
-                </ul>
-              ) : (
-                <p>No repositories are monitored.</p>
-              )}
+              <ConnectedRepositories />
             </section>
             <section>
               <h2 className="font-semibold">Installations</h2>

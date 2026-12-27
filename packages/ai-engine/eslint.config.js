@@ -1,1 +1,3 @@
-export { default } from '@app/config/eslint';
+import { nodeConfig } from '@app/config/eslint';
+
+export default [{ ignores: ['fixtures/**'] }, ...nodeConfig];

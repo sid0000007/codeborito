@@ -1,10 +1,10 @@
 /**
- * Simulation engine boundary.
- *
- * Planned modules (Phase 7): spec/, engine/, react/. Simulations are data interpreted by
- * this engine; generated code is never executed.
- *
- * Intentionally empty in Phase 1: the package boundary, tooling and import path exist so later
- * phases add code without restructuring. See docs/development-plan.md.
+ * Simulation engine: a declarative simulation spec (variables, controls, actors, steps), a
+ * sandboxed expression language, a pure deterministic step engine and the dry run that gates
+ * persistence. Simulations are data interpreted here; generated code is never executed.
+ * Runs identically in Node (validation) and the browser (player).
  */
-export {};
+export * from './spec';
+export * from './expr';
+export * from './engine';
+export { cacheSpec as exampleSimulation } from './fixtures';

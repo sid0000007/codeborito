@@ -35,6 +35,26 @@ services:
       timeout: 3s
       retries: 10
 
+  # Floci ("Flow C"): a local AWS emulator. Only its S3 is used, for lesson media (Phase 9).
+  # Production uses real S3 through the same client; see MEDIA_* in .env.example.
+  floci:
+    image: floci/floci:2.7.0
+    restart: unless-stopped
+    environment:
+      FLOCI_STORAGE_MODE: hybrid
+      FLOCI_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      FLOCI_SERVICES_UI_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:${FLOCI_PORT:-4566}:4566'
+    volumes:
+      - floci-data:/app/data
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -c "exec 3<>/dev/tcp/127.0.0.1/4566" || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   postgres-data:
   redis-data:
+  floci-data:

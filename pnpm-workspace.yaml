@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - e2e
 
 # Single source of truth for third-party versions. Reference with "catalog:" in package.json.
 catalog:
@@ -26,6 +27,19 @@ catalog:
   drizzle-orm: ^0.45.4
   drizzle-kit: ^0.31.11
   postgres: ^3.4.11
+  # Diagrams (Phase 6): parsing in Node needs a DOM
+  mermaid: ^13.0.0
+  jsdom: ^31.3.0
+  '@types/jsdom': ^30.0.0
+  # Media (Phase 9): S3 (Floci locally), SVG rasterising, ffmpeg, local TTS
+  '@aws-sdk/client-s3': ^3.1197.0
+  '@resvg/resvg-js': ^2.6.2
+  ffmpeg-static: ^5.3.0
+  kokoro-js: ^1.2.1
+  # Property-based tests (Phase 7)
+  fast-check: ^5.0.1
+  # Browser end-to-end tests
+  '@playwright/test': ^1.66.1
   # Web
   next: 16.5.1
   eslint-config-next: 16.5.1

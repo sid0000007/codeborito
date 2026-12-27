@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "LLM/embedding/TTS provider adapters, prompts, RAG, engineering intelligence and lesson generation. Implemented in Phases 3-5, 8-9.",
+  "description": "LLM/embedding/TTS provider adapters, prompts, RAG, engineering intelligence, phase detection and lesson generation. Implemented in Phases 3-5, 8-9.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -16,7 +16,13 @@
     "@app/config": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
-    "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@app/diagram-engine": "workspace:*",
+    "@app/simulation-engine": "workspace:*",
+    "@app/video": "workspace:*",
+    "typescript": "catalog:",
+    "zod": "catalog:"
   }
 }

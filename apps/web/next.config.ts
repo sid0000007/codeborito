@@ -18,8 +18,10 @@ const apiUrl = webEnv.data.API_INTERNAL_URL.replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The e2e suite runs a second `next dev` beside yours; it needs its own build directory.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // Workspace packages ship TypeScript source.
-  transpilePackages: ['@app/shared'],
+  transpilePackages: ['@app/shared', '@app/simulation-engine'],
   turbopack: { root: workspaceRoot },
   // `next dev` serves as "localhost"; also allow http://127.0.0.1:3000 to load dev resources (HMR).
   allowedDevOrigins: ['127.0.0.1'],

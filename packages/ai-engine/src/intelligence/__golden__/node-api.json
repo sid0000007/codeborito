@@ -1,0 +1,694 @@
+{
+  "fileKinds": {
+    ".env.example": [
+      "config.env"
+    ],
+    ".github/workflows/ci.yml": [
+      "ci.pipeline"
+    ],
+    "Dockerfile": [
+      "infra.container"
+    ],
+    "README.md": [
+      "docs.readme"
+    ],
+    "drizzle/0000_init.sql": [
+      "db.migration"
+    ],
+    "src/auth.ts": [
+      "auth.token",
+      "config.env",
+      "errors.custom"
+    ],
+    "src/db/client.ts": [
+      "config.env",
+      "db.driver",
+      "db.orm"
+    ],
+    "src/db/schema.ts": [
+      "db.orm",
+      "db.schema"
+    ],
+    "src/jobs/queue.ts": [
+      "config.env",
+      "jobs.queue",
+      "jobs.worker"
+    ],
+    "src/server.ts": [
+      "config.env",
+      "db.query",
+      "db.transaction",
+      "http.route",
+      "http.server",
+      "validation.schema"
+    ],
+    "tests/server.test.ts": [
+      "testing.unit"
+    ]
+  },
+  "summary": {
+    "analyzerVersion": 3,
+    "fileCount": 16,
+    "totalBytes": 3432,
+    "analysedFiles": 12,
+    "skipped": {
+      "sensitive": 2,
+      "binary": 1,
+      "vendored": 1
+    },
+    "languages": [
+      {
+        "language": "TypeScript",
+        "files": 6,
+        "lines": 76,
+        "bytes": 2534
+      },
+      {
+        "language": "SQL",
+        "files": 1,
+        "lines": 2,
+        "bytes": 171
+      }
+    ],
+    "manifests": [
+      {
+        "path": "package.json",
+        "ecosystem": "npm",
+        "name": "fixture-node-api",
+        "dependencies": [
+          {
+            "name": "bullmq",
+            "version": "^5.0.0",
+            "scope": "runtime",
+            "line": 6
+          },
+          {
+            "name": "drizzle-orm",
+            "version": "^0.45.0",
+            "scope": "runtime",
+            "line": 7
+          },
+          {
+            "name": "fastify",
+            "version": "^5.0.0",
+            "scope": "runtime",
+            "line": 8
+          },
+          {
+            "name": "jsonwebtoken",
+            "version": "^9.0.0",
+            "scope": "runtime",
+            "line": 9
+          },
+          {
+            "name": "pg",
+            "version": "^8.11.0",
+            "scope": "runtime",
+            "line": 10
+          },
+          {
+            "name": "zod",
+            "version": "^4.0.0",
+            "scope": "runtime",
+            "line": 11
+          },
+          {
+            "name": "typescript",
+            "version": "^6.0.0",
+            "scope": "dev",
+            "line": 14
+          },
+          {
+            "name": "vitest",
+            "version": "^5.0.0",
+            "scope": "dev",
+            "line": 15
+          }
+        ]
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": ".env.example",
+      "bytes": 10,
+      "language": null,
+      "skipReason": null
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 138,
+      "language": "YAML",
+      "skipReason": null
+    },
+    {
+      "path": "Dockerfile",
+      "bytes": 101,
+      "language": "Dockerfile",
+      "skipReason": null
+    },
+    {
+      "path": "README.md",
+      "bytes": 11,
+      "language": "Markdown",
+      "skipReason": null
+    },
+    {
+      "path": "certs/server.pem",
+      "bytes": 51,
+      "language": null,
+      "skipReason": "sensitive"
+    },
+    {
+      "path": "config/secrets.json",
+      "bytes": 39,
+      "language": "JSON",
+      "skipReason": "sensitive"
+    },
+    {
+      "path": "drizzle/0000_init.sql",
+      "bytes": 171,
+      "language": "SQL",
+      "skipReason": null
+    },
+    {
+      "path": "logo.png",
+      "bytes": 11,
+      "language": null,
+      "skipReason": "binary"
+    },
+    {
+      "path": "package.json",
+      "bytes": 326,
+      "language": "JSON",
+      "skipReason": null
+    },
+    {
+      "path": "src/auth.ts",
+      "bytes": 437,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "src/db/client.ts",
+      "bytes": 166,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "src/db/schema.ts",
+      "bytes": 354,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "src/jobs/queue.ts",
+      "bytes": 306,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "src/server.ts",
+      "bytes": 1030,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "tests/server.test.ts",
+      "bytes": 241,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "vendor/lib/index.js",
+      "bytes": 40,
+      "language": "JavaScript",
+      "skipReason": "vendored"
+    }
+  ],
+  "technologies": [
+    {
+      "key": "jwt",
+      "name": "JSON Web Tokens",
+      "category": "auth",
+      "version": "^9.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 9,
+          "endLine": 9
+        }
+      ]
+    },
+    {
+      "key": "fastify",
+      "name": "Fastify",
+      "category": "backend",
+      "version": "^5.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 8,
+          "endLine": 8
+        }
+      ]
+    },
+    {
+      "key": "typescript",
+      "name": "TypeScript",
+      "category": "build",
+      "version": "^6.0.0",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 14,
+          "endLine": 14
+        }
+      ]
+    },
+    {
+      "key": "github-actions",
+      "name": "GitHub Actions",
+      "category": "ci",
+      "version": null,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "key": "postgresql",
+      "name": "PostgreSQL",
+      "category": "database",
+      "version": "^8.11.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "key": "docker",
+      "name": "Docker",
+      "category": "infrastructure",
+      "version": null,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "Dockerfile",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "key": "lang:typescript",
+      "name": "TypeScript",
+      "category": "language",
+      "version": null,
+      "confidence": 1,
+      "evidence": [
+        {
+          "path": "src/auth.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "key": "drizzle",
+      "name": "Drizzle ORM",
+      "category": "orm",
+      "version": "^0.45.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "key": "bullmq",
+      "name": "BullMQ",
+      "category": "queue",
+      "version": "^5.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "key": "vitest",
+      "name": "Vitest",
+      "category": "testing",
+      "version": "^5.0.0",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 15,
+          "endLine": 15
+        }
+      ]
+    },
+    {
+      "key": "zod",
+      "name": "Zod",
+      "category": "validation",
+      "version": "^4.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "kind": "auth.token",
+      "key": "jwt",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "src/auth.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "src/auth.ts",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "kind": "ci.pipeline",
+      "key": "github-actions",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "config.env",
+      "key": "env-template",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": ".env.example",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "config.env",
+      "key": "process-env",
+      "occurrences": 4,
+      "confidence": 0.96,
+      "evidence": [
+        {
+          "path": "src/auth.ts",
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "path": "src/db/client.ts",
+          "startLine": 4,
+          "endLine": 4
+        },
+        {
+          "path": "src/jobs/queue.ts",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "path": "src/server.ts",
+          "startLine": 29,
+          "endLine": 29
+        }
+      ]
+    },
+    {
+      "kind": "db.driver",
+      "key": "postgresql",
+      "occurrences": 1,
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "path": "src/db/client.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "kind": "db.migration",
+      "key": "migration-files",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "drizzle/0000_init.sql",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "db.orm",
+      "key": "drizzle",
+      "occurrences": 2,
+      "confidence": 0.72,
+      "evidence": [
+        {
+          "path": "src/db/client.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "src/db/schema.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "db.query",
+      "key": "query-builder",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "src/server.ts",
+          "startLine": 15,
+          "endLine": 15
+        },
+        {
+          "path": "src/server.ts",
+          "startLine": 22,
+          "endLine": 22
+        }
+      ]
+    },
+    {
+      "kind": "db.schema",
+      "key": "drizzle",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "src/db/schema.ts",
+          "startLine": 3,
+          "endLine": 6
+        },
+        {
+          "path": "src/db/schema.ts",
+          "startLine": 8,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "kind": "db.transaction",
+      "key": "transaction",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "src/server.ts",
+          "startLine": 21,
+          "endLine": 25
+        }
+      ]
+    },
+    {
+      "kind": "docs.readme",
+      "key": "readme",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "README.md",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "errors.custom",
+      "key": "error-class",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "src/auth.ts",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "kind": "http.route",
+      "key": "fastify",
+      "occurrences": 3,
+      "confidence": 0.94,
+      "evidence": [
+        {
+          "path": "src/server.ts",
+          "startLine": 11,
+          "endLine": 11
+        },
+        {
+          "path": "src/server.ts",
+          "startLine": 13,
+          "endLine": 16
+        },
+        {
+          "path": "src/server.ts",
+          "startLine": 18,
+          "endLine": 27
+        }
+      ]
+    },
+    {
+      "kind": "http.server",
+      "key": "fastify",
+      "occurrences": 1,
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "path": "src/server.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "infra.container",
+      "key": "docker",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "Dockerfile",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "kind": "jobs.queue",
+      "key": "bullmq",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "src/jobs/queue.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "src/jobs/queue.ts",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "kind": "jobs.worker",
+      "key": "bullmq",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "src/jobs/queue.ts",
+          "startLine": 7,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "kind": "testing.unit",
+      "key": "vitest",
+      "occurrences": 3,
+      "confidence": 0.94,
+      "evidence": [
+        {
+          "path": "tests/server.test.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "tests/server.test.ts",
+          "startLine": 4,
+          "endLine": 8
+        },
+        {
+          "path": "tests/server.test.ts",
+          "startLine": 5,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "kind": "validation.schema",
+      "key": "zod",
+      "occurrences": 1,
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "path": "src/server.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    }
+  ]
+}

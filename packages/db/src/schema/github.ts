@@ -81,6 +81,10 @@ export const repositoryConfiguration = pgTable('repository_configuration', {
     .primaryKey()
     .references(() => repositories.id, { onDelete: 'cascade' }),
   monitoringEnabled: boolean().notNull().default(true),
+  /** When the worker last asked GitHub for the default branch head (polling, Phase 10). */
+  lastPolledAt: timestamp({ withTimezone: true }),
+  /** The head commit seen then; a different head queues a sync. */
+  lastRemoteSha: text(),
   ...timestamps,
 });
 

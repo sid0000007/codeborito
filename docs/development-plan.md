@@ -35,18 +35,20 @@ Proposal reviewed and approved; recorded in `architecture.md`.
   and real Redis for idempotent BullMQ publication. Live acceptance additionally requires an
   installed GitHub App and a real push through a webhook-only HTTPS forwarder.
 
-## Phase 3 — Job infrastructure and engineering intelligence
+## Phase 3 — Job infrastructure and engineering intelligence (implemented)
 
 - **Objective:** reliable background processing and deterministic code analysis.
 - **Scope:** BullMQ queues and processors; `job_runs` mirror; SSE job progress; sync moved to a job;
-  analyzers (file inventory, languages, manifests, frameworks, tree-sitter signals for TS/JS).
-- **Database:** `job_runs`, `analysis_runs`, `detected_signals`, `detected_technologies`.
-- **API:** `GET /jobs`, `GET /jobs/:id`, `GET /events`, `GET /repositories/:id/analysis`.
+  analyzers (file inventory, languages, manifests, frameworks, AST signals for TS/JS — D11).
+- **Database:** `job_runs`, `repository_snapshots`, `snapshot_files`, `commits`, `analysis_runs`,
+  `detected_signals`, `detected_technologies`.
+- **API:** `GET /jobs`, `GET /jobs/:id`, `POST /jobs/:id/retry`, `GET /events`, `GET /repositories`,
+  `POST /repositories/:id/sync`, `GET /repositories/:id/analysis`.
 - **Acceptance:** sync → analysis runs automatically; progress visible in the UI; retries are
   idempotent.
 - **Tests:** golden tests on fixture repositories; retry/idempotency; queue integration.
 
-## Phase 4 — Phase detection and concept mapping
+## Phase 4 — Phase detection and concept mapping (implemented)
 
 - **Objective:** explainable detection of the project's engineering phase and concepts in use.
 - **Scope:** seeded concept and phase catalogs; rule scoring; commit heuristics; LLM adjudication
@@ -59,7 +61,7 @@ Proposal reviewed and approved; recorded in `architecture.md`.
   is rejected.
 - **Tests:** rule-engine unit tests; LLM mocked; evidence validator.
 
-## Phase 5 — RAG indexing and lecture generation
+## Phase 5 — RAG indexing and lecture generation (implemented)
 
 - **Scope:** chunking, embeddings, hybrid (vector + full-text) retrieval; LectureSpec generation
   grounded in retrieved code; lesson UI; learner progress.
@@ -68,33 +70,33 @@ Proposal reviewed and approved; recorded in `architecture.md`.
 - **API:** lessons endpoints.
 - **Acceptance:** lessons cite real code; retrieval quality measured on a small evaluation set.
 
-## Phase 6 — Diagram engine
+## Phase 6 — Diagram engine (implemented)
 
 - **Scope:** diagram spec schema, Mermaid generator, parser validation, repair loop, rendering.
 - **Database:** `diagrams`. **Acceptance:** 100% of stored diagrams parse.
 
-## Phase 7 — Simulation engine
+## Phase 7 — Simulation engine (implemented)
 
 - **Scope:** simulation DSL, deterministic step engine, React player, generation + dry-run
   validation.
 - **Database:** `simulations`. **Acceptance:** deterministic engine (property tests); specs dry-run
   before persistence.
 
-## Phase 8 — RAG tutor
+## Phase 8 — RAG tutor (implemented)
 
 - **Scope:** conversations, SSE-streamed answers with citations to code and lessons.
 - **Database:** `tutor_conversations`, `tutor_messages`. **Acceptance:** answers include valid
   citations.
 
-## Phase 9 — Audio and video
+## Phase 9 — Audio and video (implemented)
 
-- **Scope:** narration scripts, TTS adapter, `packages/video` (Remotion), worker rendering, media
-  streaming with range requests.
-- **Dependencies:** TTS provider and Remotion licence decisions.
+- **Scope:** narration scripts, TTS adapter, `packages/video` (SVG scenes + ffmpeg; Remotion
+  dropped for its licence, D24), worker rendering, media streaming with range requests.
+- **Dependencies:** TTS provider (Kokoro, local: D25) and media storage (Floci S3: D23).
 - **Database:** `media_assets`. **Acceptance:** an MP4 with synchronised narration renders locally
   from a lesson.
 
-## Phase 10 — Incremental sync and hardening
+## Phase 10 — Incremental sync and hardening (implemented)
 
 - **Scope:** diff-based re-analysis and regeneration, polling/webhooks, cost limits, Playwright
   end-to-end happy path.

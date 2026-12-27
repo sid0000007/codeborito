@@ -1,8 +1,11 @@
+import { mediaStorageFrom } from '@app/video/storage';
+import { openRouterChat, openRouterEmbeddings } from '@app/ai-engine';
 import { EnvValidationError } from '@app/shared';
 import { createLogger, loadWorkspaceEnv } from '@app/shared/node';
 import { buildApp } from './app';
 import { type ApiConfig, loadApiConfig } from './config/env';
 import { createContainer } from './container';
+import { rateLimitPolicies } from './plugins/rate-limit';
 import { gateway, settingsSchema } from '@app/github';
 import { parseEnv } from '@app/shared';
 
@@ -25,11 +28,47 @@ const configured = Object.keys(settingsSchema.shape).some(
   (k) => k.startsWith('GITHUB_') && process.env[k],
 );
 const settings = configured ? parseEnv(settingsSchema) : undefined;
+if (config.env === 'production' && settings && !settings.WEB_ORIGIN.startsWith('https://')) {
+  process.stderr.write(
+    'Invalid environment:\n  WEB_ORIGIN: must be an https:// URL in production\n',
+  );
+  process.exit(1);
+}
 const app = await buildApp({
   github: settings ? { settings, remote: gateway(settings), db: container.database.db } : undefined,
+  learning: {
+    db: container.database.db,
+    events: container.jobEvents,
+    webOrigin: settings?.WEB_ORIGIN ?? config.webOrigin,
+    devLogin: config.devLogin,
+    tutor: config.llm
+      ? {
+          chat: openRouterChat({ apiKey: config.llm.apiKey, model: config.llm.model }),
+          embedder: openRouterEmbeddings({
+            apiKey: config.llm.apiKey,
+            model: config.llm.embeddingModel,
+          }),
+          dailyBudgetUsd: config.llm.dailyBudgetUsd,
+          projectDailyBudgetUsd: config.llm.projectDailyBudgetUsd,
+        }
+      : undefined,
+    media: {
+      storage: mediaStorageFrom(config.media.storage),
+      videoEnabled: Boolean(config.media.tts),
+    },
+  },
   logger,
   version: config.version,
   healthChecks: container.healthChecks,
+  bodyLimit: config.bodyLimit,
+  trustProxy: config.trustProxy,
+  hsts: config.env === 'production',
+  ...(config.rateLimit && {
+    rateLimit: {
+      store: container.rateLimitStore,
+      policies: rateLimitPolicies(config.rateLimit),
+    },
+  }),
 });
 
 let shuttingDown = false;

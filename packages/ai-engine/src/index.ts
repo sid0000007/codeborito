@@ -1,10 +1,20 @@
 /**
  * AI engine boundary.
  *
- * Planned modules: providers/, prompts/, rag/, intelligence/{analyzers,signals,phases},
- * lectures/, narration/. Engineering intelligence lands in Phase 3, phase detection in Phase 4.
- *
- * Intentionally empty in Phase 1: the package boundary, tooling and import path exist so later
- * phases add code without restructuring. See docs/development-plan.md.
+ * - intelligence/: deterministic repository analysis (Phase 3): inventory, manifests,
+ *   technologies and code signals (Phase 3).
+ * - llm/: provider-independent chat completion (OpenRouter adapter, scripted fake for tests).
+ * - phases/: phase and concept catalogs, rule scoring, LLM adjudication (Phase 4).
+ * - rag/: chunking, rank fusion and retrieval metrics (Phase 5).
+ * - lectures/: grounded LectureSpec generation and validation (Phase 5).
+ * Planned: narration/.
  */
-export {};
+export * from './intelligence';
+export * from './llm';
+export * from './phases';
+export * from './rag';
+export * from './lectures';
+export * from './diagrams';
+export * from './simulations';
+export * from './tutor';
+export * from './narration';

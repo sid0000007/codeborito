@@ -14,11 +14,14 @@
     "test:integration": "vitest run --dir tests/integration"
   },
   "dependencies": {
-    "@app/github": "workspace:*",
-    "@octokit/rest": "^22.0.0",
-    "@fastify/cookie": "^11.0.0",
+    "@app/ai-engine": "workspace:*",
     "@app/db": "workspace:*",
+    "@app/github": "workspace:*",
     "@app/shared": "workspace:*",
+    "@app/video": "workspace:*",
+    "@aws-sdk/client-s3": "catalog:",
+    "@fastify/cookie": "^11.0.0",
+    "@octokit/rest": "^22.0.0",
     "drizzle-orm": "catalog:",
     "fastify": "catalog:",
     "fastify-type-provider-zod": "catalog:",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@app/config": "workspace:*",
+    "@app/simulation-engine": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "tsup": "catalog:",

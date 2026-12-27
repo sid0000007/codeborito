@@ -28,3 +28,11 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+# Rendered by `pnpm --filter @app/video render:sample`
+sample-output/
+
+# Playwright (e2e/)
+playwright-report/
+test-results/
+blob-report/
+e2e/.state/

@@ -22,6 +22,62 @@
       "when": 1797325374606,
       "tag": "0002_account_revocation_event",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798378318451,
+      "tag": "0003_phase3_jobs_intelligence",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798389751217,
+      "tag": "0004_phase4_phase_detection",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798391410645,
+      "tag": "0005_phase5_rag_lessons",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798393151504,
+      "tag": "0006_phase6_diagrams",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798399633708,
+      "tag": "0007_phase7_simulations",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798400141724,
+      "tag": "0008_phase8_tutor",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798401326510,
+      "tag": "0009_phase9_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798402179658,
+      "tag": "0010_phase10_incremental",
+      "breakpoints": true
     }
   ]
 }

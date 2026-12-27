@@ -14,9 +14,11 @@
   },
   "dependencies": {
     "@app/shared": "workspace:*",
+    "@app/simulation-engine": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "clsx": "catalog:",
     "lucide-react": "catalog:",
+    "mermaid": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

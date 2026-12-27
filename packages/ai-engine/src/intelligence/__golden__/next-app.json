@@ -1,0 +1,334 @@
+{
+  "fileKinds": {
+    "app/api/items/route.ts": [
+      "http.route"
+    ],
+    "app/page.tsx": [
+      "ui.component"
+    ],
+    "components/Counter.tsx": [
+      "ui.component",
+      "ui.state"
+    ],
+    "components/ItemList.tsx": [
+      "ui.component",
+      "ui.data-fetching"
+    ],
+    "e2e/home.spec.ts": [
+      "testing.e2e"
+    ],
+    "lib/api.ts": [
+      "http.client"
+    ]
+  },
+  "summary": {
+    "analyzerVersion": 3,
+    "fileCount": 7,
+    "totalBytes": 1894,
+    "analysedFiles": 7,
+    "skipped": {},
+    "languages": [
+      {
+        "language": "TypeScript",
+        "files": 6,
+        "lines": 59,
+        "bytes": 1586
+      }
+    ],
+    "manifests": [
+      {
+        "path": "package.json",
+        "ecosystem": "npm",
+        "name": "fixture-next-app",
+        "dependencies": [
+          {
+            "name": "@tanstack/react-query",
+            "version": "^5.0.0",
+            "scope": "runtime",
+            "line": 5
+          },
+          {
+            "name": "next",
+            "version": "16.0.0",
+            "scope": "runtime",
+            "line": 6
+          },
+          {
+            "name": "react",
+            "version": "^19.0.0",
+            "scope": "runtime",
+            "line": 7
+          },
+          {
+            "name": "react-dom",
+            "version": "^19.0.0",
+            "scope": "runtime",
+            "line": 8
+          },
+          {
+            "name": "@playwright/test",
+            "version": "^1.50.0",
+            "scope": "dev",
+            "line": 11
+          },
+          {
+            "name": "tailwindcss",
+            "version": "^4.0.0",
+            "scope": "dev",
+            "line": 12
+          },
+          {
+            "name": "typescript",
+            "version": "^6.0.0",
+            "scope": "dev",
+            "line": 13
+          }
+        ]
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "app/api/items/route.ts",
+      "bytes": 348,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "app/page.tsx",
+      "bytes": 237,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "components/Counter.tsx",
+      "bytes": 206,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "components/ItemList.tsx",
+      "bytes": 384,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "e2e/home.spec.ts",
+      "bytes": 196,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "lib/api.ts",
+      "bytes": 215,
+      "language": "TypeScript",
+      "skipReason": null
+    },
+    {
+      "path": "package.json",
+      "bytes": 308,
+      "language": "JSON",
+      "skipReason": null
+    }
+  ],
+  "technologies": [
+    {
+      "key": "typescript",
+      "name": "TypeScript",
+      "category": "build",
+      "version": "^6.0.0",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 13,
+          "endLine": 13
+        }
+      ]
+    },
+    {
+      "key": "nextjs",
+      "name": "Next.js",
+      "category": "framework",
+      "version": "16.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "key": "react",
+      "name": "React",
+      "category": "frontend",
+      "version": "^19.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "key": "tailwind",
+      "name": "Tailwind CSS",
+      "category": "frontend",
+      "version": "^4.0.0",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 12,
+          "endLine": 12
+        }
+      ]
+    },
+    {
+      "key": "tanstack-query",
+      "name": "TanStack Query",
+      "category": "frontend",
+      "version": "^5.0.0",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "key": "lang:typescript",
+      "name": "TypeScript",
+      "category": "language",
+      "version": null,
+      "confidence": 1,
+      "evidence": [
+        {
+          "path": "app/api/items/route.ts",
+          "startLine": 1,
+          "endLine": 1
+        }
+      ]
+    },
+    {
+      "key": "playwright",
+      "name": "Playwright",
+      "category": "testing",
+      "version": "^1.50.0",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "path": "package.json",
+          "startLine": 11,
+          "endLine": 11
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "kind": "http.client",
+      "key": "fetch",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "lib/api.ts",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "kind": "http.route",
+      "key": "nextjs",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "app/api/items/route.ts",
+          "startLine": 3,
+          "endLine": 3
+        },
+        {
+          "path": "app/api/items/route.ts",
+          "startLine": 7,
+          "endLine": 7
+        }
+      ]
+    },
+    {
+      "kind": "testing.e2e",
+      "key": "playwright",
+      "occurrences": 2,
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "path": "e2e/home.spec.ts",
+          "startLine": 1,
+          "endLine": 1
+        },
+        {
+          "path": "e2e/home.spec.ts",
+          "startLine": 3,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "kind": "ui.component",
+      "key": "react",
+      "occurrences": 3,
+      "confidence": 0.94,
+      "evidence": [
+        {
+          "path": "app/page.tsx",
+          "startLine": 4,
+          "endLine": 4
+        },
+        {
+          "path": "components/Counter.tsx",
+          "startLine": 5,
+          "endLine": 5
+        },
+        {
+          "path": "components/ItemList.tsx",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    },
+    {
+      "kind": "ui.data-fetching",
+      "key": "tanstack-query",
+      "occurrences": 1,
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "path": "components/ItemList.tsx",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    },
+    {
+      "kind": "ui.state",
+      "key": "react-state",
+      "occurrences": 1,
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "path": "components/Counter.tsx",
+          "startLine": 6,
+          "endLine": 6
+        }
+      ]
+    }
+  ]
+}

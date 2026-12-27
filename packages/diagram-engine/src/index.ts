@@ -1,9 +1,10 @@
 /**
- * Diagram engine boundary.
- *
- * Planned modules (Phase 6): spec/, mermaid/, validate/.
- *
- * Intentionally empty in Phase 1: the package boundary, tooling and import path exist so later
- * phases add code without restructuring. See docs/development-plan.md.
+ * Diagram engine: a typed diagram spec (flowchart, sequence, ER), deterministic Mermaid
+ * generation, semantic validation, Mermaid parse validation (in Node via jsdom) and a
+ * deterministic code-map fallback. The LLM side lives in @app/ai-engine.
  */
-export {};
+export * from './spec';
+export * from './mermaid';
+export * from './validate';
+export * from './parse';
+export * from './fallback';

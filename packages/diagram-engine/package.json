@@ -17,6 +17,12 @@
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@types/jsdom": "catalog:"
+  },
+  "dependencies": {
+    "jsdom": "catalog:",
+    "mermaid": "catalog:",
+    "zod": "catalog:"
   }
 }

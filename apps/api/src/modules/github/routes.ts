@@ -1,5 +1,5 @@
-import cookie from '@fastify/cookie';
 import {
+  enqueueJob,
   githubAccounts,
   githubInstallations,
   projectInstallations,
@@ -7,6 +7,7 @@ import {
   repositories,
   repositoryConfiguration,
   sessions,
+  syncDedupeKey,
   users,
   type Database,
 } from '@app/db';
@@ -25,13 +26,13 @@ import type { FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { webhookRoutes } from './webhook';
+import { authCookieOptions } from '../auth/session';
 
 export interface GitHubModule {
   db: Database;
   settings: Settings;
   remote: Gateway;
 }
-const cookieOptions = { httpOnly: true, sameSite: 'lax', path: '/api/v1' } as const;
 const denied = () =>
   new AppError(ErrorCode.FORBIDDEN, 'This installation or repository is not accessible.');
 const sessionAge = 8 * 60 * 60;
@@ -40,24 +41,24 @@ export const githubRoutes: FastifyPluginAsyncZod<{ integration?: GitHubModule }>
   app,
   opts,
 ) => {
-  await app.register(cookie);
   app.addHook('onSend', async (_req, reply) => {
     reply.header('cache-control', 'no-store');
   });
   const mod = opts.integration;
   if (!mod) {
-    for (const prefix of ['/auth', '/github', '/repositories', '/webhooks']) {
-      for (const path of [prefix, `${prefix}/*`])
-        app.all(path, async () => {
-          throw new AppError(
-            ErrorCode.SERVICE_UNAVAILABLE,
-            'GitHub App is not configured. See the GitHub setup in README.',
-          );
-        });
-    }
+    const unavailable = async () => {
+      throw new AppError(
+        ErrorCode.SERVICE_UNAVAILABLE,
+        'GitHub App is not configured. See the GitHub setup in README.',
+      );
+    };
+    for (const prefix of ['/auth', '/github', '/webhooks'])
+      for (const path of [prefix, `${prefix}/*`]) app.all(path, unavailable);
+    app.post('/repositories', unavailable);
     return;
   }
   const { db, settings, remote } = mod;
+  const cookieOptions = authCookieOptions(settings.WEB_ORIGIN);
   const key = Buffer.from(settings.GITHUB_TOKEN_KEY, 'hex');
   const ui = `${settings.WEB_ORIGIN}/repositories`;
   async function principal(req: FastifyRequest) {
@@ -144,13 +145,11 @@ export const githubRoutes: FastifyPluginAsyncZod<{ integration?: GitHubModule }>
           .insert(projects)
           .values({ ownerId: user.id, name: 'My learning project' })
           .onConflictDoNothing();
-        await tx
-          .insert(sessions)
-          .values({
-            userId: user.id,
-            tokenHash: digest(session),
-            expiresAt: new Date(Date.now() + sessionAge * 1000),
-          });
+        await tx.insert(sessions).values({
+          userId: user.id,
+          tokenHash: digest(session),
+          expiresAt: new Date(Date.now() + sessionAge * 1000),
+        });
       });
       return reply
         .setCookie('elp_session', session, { ...cookieOptions, maxAge: sessionAge })
@@ -296,6 +295,15 @@ export const githubRoutes: FastifyPluginAsyncZod<{ integration?: GitHubModule }>
           .onConflictDoUpdate({
             target: repositoryConfiguration.repositoryId,
             set: { monitoringEnabled: selected },
+          });
+        // Selecting a repository starts its first sync; analysis follows automatically.
+        if (selected)
+          await enqueueJob(tx, {
+            kind: 'repo.sync',
+            projectId: p.projectId,
+            repositoryId: r.id,
+            dedupeKey: syncDedupeKey(r.id),
+            payload: { reason: 'selected' },
           });
       });
       return { data: { selected } };
