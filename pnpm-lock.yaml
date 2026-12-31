@@ -262,6 +262,9 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 9.39.5(jiti@2.7.0)
+      tsup:
+        specifier: 'catalog:'
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
       tsx:
         specifier: 'catalog:'
         version: 4.23.16

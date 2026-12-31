@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // The e2e suite runs a second `next dev` beside yours; it needs its own build directory.
   distDir: process.env.NEXT_DIST_DIR || '.next',
+  // The published CLI ships a self-contained server (apps/cli/scripts/pack.mjs).
+  ...(process.env.NEXT_STANDALONE === '1' && { output: 'standalone' as const }),
   // Workspace packages ship TypeScript source.
   transpilePackages: ['@app/shared', '@app/simulation-engine'],
   turbopack: { root: workspaceRoot },

@@ -18,12 +18,21 @@ import { createJobHandlers } from '@app/worker/handlers';
 import { createMemoryJobEvents, startLocalRunner } from '@app/worker/local';
 import { pollRepositories } from '@app/worker/poller';
 import { eq } from 'drizzle-orm';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import {
+  createServer,
+  type IncomingMessage,
+  request as httpRequest,
+  type ServerResponse,
+} from 'node:http';
+import { type AddressInfo, createServer as createNetServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { userInfo } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aiFromSettings, type LocalAi } from './ai';
+import { videoAddon } from './video';
 import type { LocalProject } from './project';
 
 export interface EngineOptions {
@@ -42,6 +51,8 @@ export interface Engine {
   /** A fresh one-time sign-in link to the panel. */
   signInUrl(): string;
   ai: LocalAi;
+  /** Video packages still missing (empty when lesson videos are on). */
+  videoMissing: string[];
   repositoryId: string;
   db: Database;
   logger: Logger;
@@ -95,11 +106,78 @@ async function ensureLearner(db: Database, project: LocalProject) {
   });
 }
 
-/** Next.js serves the panel from the same process; requests to /api go to the API. */
-async function webHandler(port: number) {
+interface WebPanel {
+  handle(req: IncomingMessage, res: ServerResponse): void;
+  close(): Promise<void>;
+}
+
+const freePort = () =>
+  new Promise<number>((resolve, reject) => {
+    const probe = createNetServer()
+      .once('error', reject)
+      .listen(0, '127.0.0.1', () => {
+        const { port } = probe.address() as AddressInfo;
+        probe.close(() => resolve(port));
+      });
+  });
+
+/**
+ * The published package ships the panel as a self-contained Next.js server (web/apps/web/
+ * server.js). It runs as a child process on a private port; the CLI forwards page requests to it.
+ */
+async function packagedPanel(serverJs: string, logger: Logger): Promise<WebPanel> {
+  const port = await freePort();
+  const child = spawn(process.execPath, [serverJs], {
+    cwd: dirname(serverJs),
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: String(port),
+      HOSTNAME: '127.0.0.1',
+      // The panel's runtime (next, react, …) ships in web/vendor (see scripts/pack.mjs).
+      NODE_PATH: join(serverJs, '../../../vendor'),
+    },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  child.stderr.on('data', (chunk: Buffer) =>
+    logger.warn({ panel: chunk.toString().trim() }, 'panel'),
+  );
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
+  for (let i = 0; ; i++) {
+    const up = await fetch(`http://127.0.0.1:${port}/`, { method: 'HEAD' }).then(
+      () => true,
+      () => false,
+    );
+    if (up) break;
+    if (child.exitCode !== null || i > 150) throw new Error('the panel server did not start');
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return {
+    handle(req, res) {
+      const upstream = httpRequest(
+        { host: '127.0.0.1', port, method: req.method, path: req.url, headers: req.headers },
+        (response) => {
+          res.writeHead(response.statusCode ?? 502, response.headers);
+          response.pipe(res);
+        },
+      );
+      upstream.on('error', () => {
+        if (!res.headersSent) res.writeHead(502);
+        res.end();
+      });
+      req.pipe(upstream);
+    },
+    async close() {
+      if (child.exitCode === null) child.kill('SIGTERM');
+      await exited;
+    },
+  };
+}
+
+/** In this repository: Next.js in the same process (a production build if there is one). */
+async function workspacePanel(port: number): Promise<WebPanel> {
   const webDir = fileURLToPath(new URL('../../web', import.meta.url));
   const requireFromWeb = createRequire(join(webDir, 'package.json'));
-  const { existsSync } = await import('node:fs');
   const dev = !existsSync(join(webDir, '.next', 'BUILD_ID'));
   const next = requireFromWeb('next') as (o: object) => {
     prepare(): Promise<void>;
@@ -108,7 +186,16 @@ async function webHandler(port: number) {
   };
   const app = next({ dev, dir: webDir, hostname: '127.0.0.1', port, quiet: true });
   await app.prepare();
-  return { handle: app.getRequestHandler(), close: () => app.close?.() };
+  const handle = app.getRequestHandler();
+  return {
+    handle: (req, res) => void handle(req, res),
+    close: async () => app.close?.(),
+  };
+}
+
+function webPanel(port: number, logger: Logger) {
+  const packaged = fileURLToPath(new URL('../web/apps/web/server.js', import.meta.url));
+  return existsSync(packaged) ? packagedPanel(packaged, logger) : workspacePanel(port);
 }
 
 export async function startEngine(o: EngineOptions): Promise<Engine> {
@@ -123,6 +210,7 @@ export async function startEngine(o: EngineOptions): Promise<Engine> {
   await seedCatalog(db);
   const learner = await ensureLearner(db, project);
   const ai = aiFromSettings(settings);
+  const video = videoAddon(settings);
 
   const remote = {
     db,
@@ -142,7 +230,7 @@ export async function startEngine(o: EngineOptions): Promise<Engine> {
       embedder: ai.embedder,
       llmDailyBudgetUsd: ai.dailyBudgetUsd,
       lectureRefreshMax: ai.llm ? 5 : 0,
-      media: { storage: media, tts: null },
+      media: { storage: media, tts: video.tts },
     }),
   });
 
@@ -192,7 +280,7 @@ export async function startEngine(o: EngineOptions): Promise<Engine> {
             },
           }
         : {}),
-      media: { storage: media, videoEnabled: false },
+      media: { storage: media, videoEnabled: Boolean(video.tts) },
     },
     logger,
     version: '0.0.0',
@@ -200,10 +288,10 @@ export async function startEngine(o: EngineOptions): Promise<Engine> {
   });
   await api.ready();
 
-  const web = o.web === false ? null : await webHandler(o.port);
+  const web = o.web === false ? null : await webPanel(o.port, logger);
   const server = createServer((req, res) => {
     if (!web || req.url?.startsWith('/api/')) return api.routing(req, res);
-    void web.handle(req, res);
+    web.handle(req, res);
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -214,6 +302,7 @@ export async function startEngine(o: EngineOptions): Promise<Engine> {
     url: webOrigin,
     signInUrl: () => `${webOrigin}/api/v1/auth/local?code=${codes.issue()}`,
     ai,
+    videoMissing: video.tts ? [] : video.missing,
     repositoryId: learner.repositoryId,
     db,
     logger,

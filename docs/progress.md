@@ -16,7 +16,40 @@
 | 9     | Audio and video                                 | Done (real LLM call not yet tried)   |
 | 10    | Incremental sync and hardening                  | Implemented                          |
 | C1    | Local CLI: local engine                         | Implemented; awaiting approval       |
-| C2    | Local CLI: bring your own AI                    | Engine side implemented (with C1)    |
+| C2    | Local CLI: bring your own AI                    | Implemented; real model run deferred |
+| C3    | Local CLI: packaging                            | Implemented; awaiting approval       |
+
+## Phase C3 completion report — Packaging (2026-12-31)
+
+### Delivered
+
+- **One npm package, `codeborito`** (5.5 MB packed, 23 MB unpacked; about 210 MB installed with
+  its dependencies). `pnpm --filter @app/cli pack:npm` builds it into `apps/cli/.pack/`:
+  - `dist/index.js`: the CLI and the whole engine, workspace code inlined (tsup); third-party
+    packages are regular dependencies, listed from the bundle's imports at the installed versions.
+  - `drizzle/`: the migrations, run on start (upgrades keep the local database).
+  - `web/`: the panel as a Next.js standalone server, started privately by the CLI and reached
+    through it; its traced runtime (a trimmed next, react, react-dom) ships in `web/vendor`
+    (16 MB instead of a 316 MB `next` install). The image library sharp is left out (unused,
+    platform-specific).
+- **Lesson videos are an optional add-on.** `kokoro-js`, `@resvg/resvg-js` and `ffmpeg-static`
+  are optional peer dependencies, loaded only when a video is rendered. The CLI turns videos on
+  when they are installed (about 460 MB extra) and otherwise prints the install command.
+- **Smoke test** (`pnpm --filter @app/cli smoke`, needs network): installs the tarball with npm
+  into a brand-new git project outside the workspace, starts `codeborito`, signs in, loads the
+  panel and its assets, and checks that the first and a new commit are synced and that
+  `.codeborito/` stays out of git.
+
+### Verified
+
+- Smoke test passes on macOS (arm64), Node 26. Manual run of the installed package: sign-in,
+  repository and lesson pages, detected phase, new-commit pickup; video add-on detected.
+
+### Not yet verified / next
+
+- Linux (Docker was unavailable for a container run) and Node 22.
+- A real model run through the CLI (deferred to save credits) and a real video render.
+- C4: package name check, npm publish, versioning.
 
 ## Phase C1 completion report — Local CLI engine (2026-12-31)
 

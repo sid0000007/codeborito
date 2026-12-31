@@ -18,6 +18,10 @@ The AI is yours: a frontier model through any OpenAI-compatible API, or a local 
 ```sh
 # from this repository, until the package is published (phase C4)
 node apps/cli/bin/codeborito.js /path/to/your/project
+
+# or build the npm package and try it like a user would
+pnpm --filter @app/cli pack:npm      # → apps/cli/.pack/codeborito-<version>.tgz
+pnpm --filter @app/cli smoke         # installs it into a fresh project and checks it (needs network)
 ```
 
 It prints a one-time sign-in link and opens the panel on `http://127.0.0.1:4321`. New commits on
@@ -35,7 +39,8 @@ git through `.git/info/exclude`). Choose the AI in your shell or the project's `
 Optional: `CODEBORITO_AI_MODEL`, `CODEBORITO_AI_EMBEDDING_MODEL` (`none` = keyword search only),
 `CODEBORITO_AI_DAILY_BUDGET_USD` (default 2, for providers that report cost). Without AI you get
 phases and code facts; lectures and the tutor need a model. `codeborito doctor` checks the setup.
-Lesson videos are not available in the CLI yet.
+Lesson videos are an optional add-on: `npm install -D kokoro-js @resvg/resvg-js ffmpeg-static`
+(about 460 MB) in the project turns them on.
 
 ## Prerequisites
 

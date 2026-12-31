@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import { checkAi } from '@app/ai-engine';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -30,6 +29,9 @@ AI (in your shell or the project's .env / .env.local)
 
   Local example:     CODEBORITO_AI_PROVIDER=ollama   (after: ollama pull <model>)
   Frontier example:  CODEBORITO_AI_PROVIDER=openrouter CODEBORITO_AI_API_KEY=sk-or-...
+
+Lesson videos (optional, about 100 MB with the voice model)
+  npm install -D kokoro-js @resvg/resvg-js ffmpeg-static     (CODEBORITO_VIDEO=off to disable)
 
 Data stays in <repo>/.codeborito/ (kept out of git automatically).`;
 
@@ -120,6 +122,10 @@ async function main() {
   out(`\nPanel  ${engine.url}`);
   out(`Open   ${link}`);
   out('       (one-time link; run codeborito again for a new one)\n');
+  if (engine.videoMissing.length)
+    out(
+      `Lesson videos are off. To turn them on: npm install -D ${engine.videoMissing.join(' ')}\n`,
+    );
   out('Watching for new commits. Press Ctrl+C to stop.');
   if (values.open && !values['no-open']) openBrowser(link);
 

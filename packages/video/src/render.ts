@@ -2,7 +2,6 @@ import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import ffmpegPath from 'ffmpeg-static';
 import { HEIGHT, sceneSvg, WIDTH } from './scenes';
 import { type SceneTiming, type VideoScript, videoScriptSchema } from './script';
 import { encodeWav, joinClips, type Pcm } from './wav';
@@ -43,10 +42,20 @@ const toMs = (t: string) => {
  * Measures a file by decoding each stream with ffmpeg (more trustworthy than container
  * metadata): the last progress time of a full decode is the stream's real length.
  */
+/** The bundled ffmpeg binary, loaded on first use (video is an optional add-on in the CLI). */
+async function ffmpeg(): Promise<string> {
+  const { default: path } = (await import('ffmpeg-static')) as unknown as {
+    default: string | null;
+  };
+  if (!path) throw new Error('ffmpeg binary is not available on this platform');
+  return path;
+}
+
 export async function probeMedia(path: string) {
+  const ffmpegPath = await ffmpeg();
   const decode = async (map: string) => {
     const { stderr } = await run(
-      ffmpegPath as unknown as string,
+      ffmpegPath,
       ['-v', 'info', '-stats', '-i', path, '-map', map, '-f', 'null', '-'],
       {
         maxBuffer: 16 * 1024 * 1024,
@@ -78,7 +87,7 @@ export async function renderVideo(input: {
   const script = videoScriptSchema.parse(input.script);
   if (input.clips.length !== script.scenes.length)
     throw new Error('one narration clip per scene is required');
-  if (!ffmpegPath) throw new Error('ffmpeg binary is not available on this platform');
+  const ffmpegPath = await ffmpeg();
   await mkdir(input.outDir, { recursive: true });
 
   const rate = input.clips[0]!.sampleRate;
@@ -130,7 +139,7 @@ export async function renderVideo(input: {
   await writeFile(listPath, `${list.join('\n')}\n`);
   await writeFile(wavPath, encodeWav({ samples: audio, sampleRate: rate }));
   await run(
-    ffmpegPath as unknown as string,
+    ffmpegPath,
     [
       '-y',
       '-loglevel',

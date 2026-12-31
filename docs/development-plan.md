@@ -116,7 +116,7 @@ GitHub App product (Phases 2–10) stays in the repository and shares every core
 Same rules as before: each phase ends with all checks passing, a `docs/progress.md` report and
 approval before the next.
 
-## Phase C1 — Local engine
+## Phase C1 — Local engine (implemented)
 
 - **Scope:** run the existing pipeline with no Docker, Redis or GitHub.
   - Database: PGlite (Postgres in WebAssembly, with pgvector) in `<project>/.codeborito/`; the
@@ -132,7 +132,7 @@ approval before the next.
 - **Acceptance:** in a fresh clone of a public repository, `codeborito` shows the detected phase
   and lessons with no other setup than the AI settings; a new commit updates them.
 
-## Phase C2 — Bring your own AI
+## Phase C2 — Bring your own AI (implemented; real model run pending)
 
 - **Scope:** one OpenAI-compatible provider configured by `CODEBORITO_AI_*` (base URL, key,
   model, embedding model) with presets for OpenRouter, OpenAI, Ollama and LM Studio; embeddings
@@ -142,7 +142,7 @@ approval before the next.
 - **Acceptance:** the same project produces lectures with a frontier model and with a local
   Ollama model; with Ollama, no network request leaves the machine.
 
-## Phase C3 — Packaging
+## Phase C3 — Packaging (implemented)
 
 - **Scope:** a single installable `codeborito` package (prebuilt web app, bundled engine),
   video (ffmpeg, voice model) as an optional add-on, Node ≥ 22, a smoke test that installs the
