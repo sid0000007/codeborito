@@ -30,15 +30,28 @@ export interface LlmProvider {
   complete(request: LlmRequest): Promise<LlmResponse>;
 }
 
+/**
+ * What went wrong, for friendly diagnostics (`checkAi`): the server could not be reached, did
+ * not answer in time, the caller cancelled, the server answered with an error status, or the
+ * answer itself was unusable.
+ */
+export type LlmErrorKind = 'network' | 'timeout' | 'cancelled' | 'http' | 'content';
+
 /** A provider call that failed. Messages never contain credentials or prompt text. */
 export class LlmError extends Error {
+  /** HTTP status (or provider error code) when the server answered with an error. */
+  readonly status: number | null;
+  readonly kind: LlmErrorKind;
   constructor(
     message: string,
     readonly retryable: boolean,
     readonly usage: LlmUsage | null = null,
+    details: { status?: number | null; kind?: LlmErrorKind } = {},
   ) {
     super(message);
     this.name = 'LlmError';
+    this.status = details.status ?? null;
+    this.kind = details.kind ?? (details.status ? 'http' : 'content');
   }
 }
 

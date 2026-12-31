@@ -3,7 +3,7 @@
 > Source of truth for all development phases. Changes require explicit approval and must be
 > recorded in [Decision log](#11-decision-log).
 
-Status: **Phase 10 (incremental sync and hardening) implemented; live GitHub App acceptance pending.** Local development only — no production
+Status: **Hosted track complete (Phases 0–10). Current focus: the local CLI track (C1–C4).** Local development only — no production
 deployment is in scope.
 
 ## 1. Product
@@ -283,6 +283,7 @@ all three are healthy.
 | D26 | 2026-12-28 | Polling complements webhooks: every `POLL_INTERVAL_MINUTES` (default 10) the worker runs `git ls-remote` on each monitored repository (oldest check first, 25 per round, one worker per round via a Redis lock) and queues a sync when the head differs from the newest snapshot and no sync is active. Failures are logged per repository and retried next interval.                                                                                                                                                                                                                                                                  |
 | D27 | 2026-12-28 | Incremental processing: per-file analysis results (`file_facts`, keyed by repository, analyzer version, path and git blob) are reused, so a commit re-reads only changed files, with results identical to a full analysis (golden-tested). After the newest snapshot is indexed, lectures whose shown or cited files changed are regenerated (`LECTURE_REFRESH_MAX`, default 5, only with an LLM and budget); the rest are flagged outdated in the UI with the changed paths.                                                                                                                                                          |
 | D28 | 2026-12-28 | Cost and abuse limits: a per-project rolling 24-hour LLM budget (`LLM_PROJECT_DAILY_BUDGET_USD`) within the global one, enforced by the worker and the tutor. Redis-backed rate limits per learner (hashed session) or IP, multi-window, applied centrally by route pattern (tutor 20/min + 200/day, video 10/h, lecture 30/h, sync 30/h, sign-in 20/min, default 300/min, 1200/min per-IP ceiling), failing open if Redis is down. Security headers on every response (CSP `default-src 'none'`, nosniff, no-referrer, DENY framing, HSTS in production); https origin and secure cookies required in production; 256 KiB body limit. |
+| D29 | 2026-12-31 | Product direction: ship first as a local CLI (`codeborito`) that runs on the user's machine with the user's own AI (frontier via any OpenAI-compatible API, or local via Ollama/LM Studio); no GitHub access and nothing uploaded to us. The hosted track stays and shares the core packages. Local storage is PGlite with pgvector in `<project>/.codeborito/` (all migrations run unchanged; verified), jobs run in-process over the same outbox and handlers, and the panel is served on 127.0.0.1 with a one-time sign-in link.                                                                                                    |
 
 ## 12. Open decisions
 

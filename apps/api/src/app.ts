@@ -21,6 +21,7 @@ import { devLoginRoutes } from './modules/auth/dev-login';
 import { jobsRoutes } from './modules/jobs/jobs.routes';
 import { lessonRoutes } from './modules/lessons/lessons.routes';
 import { mediaRoutes } from './modules/media/media.routes';
+import { type LocalInfo, type LocalLogin, localLoginRoutes } from './modules/auth/local-login';
 import type { MediaStorage } from '@app/video/storage';
 import { type TutorModule, tutorRoutes } from './modules/tutor/tutor.routes';
 import { repositoryRoutes } from './modules/repositories/repositories.routes';
@@ -36,6 +37,8 @@ export interface LearningModule {
   devLogin?: boolean;
   /** The tutor's LLM; absent when no key is configured. */
   tutor?: TutorModule;
+  /** The local CLI's one-time sign-in links (no GitHub). */
+  localLogin?: { login: LocalLogin; info: () => LocalInfo };
   /** Lesson media storage; videoEnabled when the worker has text-to-speech. */
   media?: { storage: MediaStorage; videoEnabled: boolean };
 }
@@ -119,6 +122,13 @@ export async function buildApp(deps: AppDependencies): Promise<AppInstance> {
       webOrigin,
       tutor: deps.learning.tutor,
     });
+    if (deps.learning.localLogin)
+      await app.register(localLoginRoutes, {
+        prefix: '/api/v1',
+        db,
+        webOrigin,
+        ...deps.learning.localLogin,
+      });
     if (deps.learning.devLogin)
       await app.register(devLoginRoutes, { prefix: '/api/v1', db, webOrigin });
   }

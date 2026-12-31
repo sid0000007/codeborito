@@ -7,7 +7,7 @@
  * - phases/: phase and concept catalogs, rule scoring, LLM adjudication (Phase 4).
  * - rag/: chunking, rank fusion and retrieval metrics (Phase 5).
  * - lectures/: grounded LectureSpec generation and validation (Phase 5).
- * Planned: narration/.
+ * - ai-config / ai-check: bring-your-own-AI settings (`CODEBORITO_AI_*`) and `doctor` checks.
  */
 export * from './intelligence';
 export * from './llm';
@@ -18,3 +18,5 @@ export * from './diagrams';
 export * from './simulations';
 export * from './tutor';
 export * from './narration';
+export * from './ai-config';
+export * from './ai-check';

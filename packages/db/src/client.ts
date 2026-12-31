@@ -1,9 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
 
-export type Database = PostgresJsDatabase<typeof schema>;
+/**
+ * A Drizzle database over the app schema. Server deployments use Postgres (postgres-js); the
+ * local CLI uses PGlite (Postgres compiled to WebAssembly, see ./local). Code must only use
+ * what both drivers share, and must not read rows from `db.execute` results (their shapes differ).
+ */
+export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export interface DatabaseConnection {
   db: Database;

@@ -14,7 +14,55 @@
 | 7     | Simulation engine                               | Done (real LLM call not yet tried)   |
 | 8     | RAG tutor                                       | Done (real LLM call not yet tried)   |
 | 9     | Audio and video                                 | Done (real LLM call not yet tried)   |
-| 10    | Incremental sync and hardening                  | Implemented; awaiting approval       |
+| 10    | Incremental sync and hardening                  | Implemented                          |
+| C1    | Local CLI: local engine                         | Implemented; awaiting approval       |
+| C2    | Local CLI: bring your own AI                    | Engine side implemented (with C1)    |
+
+## Phase C1 completion report — Local CLI engine (2026-12-31)
+
+Direction change (D29): codeborito ships first as a CLI that runs on the user's machine with
+the user's own AI. The hosted product keeps working and shares every core package.
+
+### Delivered
+
+- **Embedded database.** `@app/db/local`: PGlite (Postgres in WebAssembly) with pgvector, stored
+  in `<project>/.codeborito/db`. All ten migrations run unchanged (about 0.7 s on first start);
+  hybrid search (full-text + HNSW vectors) and transactions are tested on it. `Database` is now
+  the driver-neutral Drizzle `PgDatabase` type.
+- **In-process jobs.** `@app/worker/local`: a runner over the same `job_runs` outbox, lifecycle
+  wrapper and handlers as BullMQ (same attempts, backoff and per-kind concurrency); jobs cut off by
+  an exit restart. Job events go through memory instead of Redis. The handler table is shared
+  (`apps/worker/src/handlers.ts`), so both runtimes run identical code.
+- **The project's own git repository is the remote.** It is fetched into a private bare clone; the
+  existing poller checks the checked-out branch every 3 s, so a commit is synced within seconds.
+  A local remote needs no GitHub credentials.
+- **`apps/cli` (`codeborito [dir]`, `codeborito doctor`).** Finds the repository and branch,
+  explains what is missing (not a repository, no commits, detached HEAD), keeps `.codeborito/` out
+  of git via `.git/info/exclude`, allows one instance per project (lock file), reads only
+  `CODEBORITO_*`/`OPENROUTER_*`/`LLM_*` keys from the project's `.env`, and serves the API and the
+  web panel from one server on 127.0.0.1 (default port 4321). Sign-in is a one-time link
+  (`/api/v1/auth/local`, single use, 10 minutes) printed in the terminal and opened in the browser.
+  `GET /api/v1/local` tells the panel it runs locally and where the AI runs.
+- **Bring your own AI (C2, engine side).** `@app/ai-engine` gained OpenAI-compatible providers
+  (OpenRouter, OpenAI, Ollama, LM Studio, custom) configured by `CODEBORITO_AI_*`, with a
+  structured-output fallback for local servers, `<think>`/fence stripping, longer timeouts for
+  local models, embeddings of any size up to 1536 (zero-padded; distances unchanged), batching,
+  loopback detection for the privacy note, and `checkAi` with friendly errors. Existing
+  `OPENROUTER_API_KEY` setups keep working.
+
+### Verified
+
+- CLI engine test (no Docker, Redis, GitHub or AI): a plain git repository is synced, analysed
+  and detected; the one-time link signs in once; a new commit is synced by the watcher.
+- Manual run on a fixture project: panel pages, sign-in redirect, repository list and detected
+  phase served from one process.
+
+### Not yet verified / next
+
+- Lectures with a real model (frontier or Ollama) through the CLI.
+- Lesson videos in the CLI (C3: optional add-on).
+- Packaging as one npm package (C3) and publishing (C4); the CLI currently runs from this
+  repository.
 
 ## Phase 10 completion report — Incremental sync and hardening (2026-12-28)
 

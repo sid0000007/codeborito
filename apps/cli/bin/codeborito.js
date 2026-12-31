@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+// Development entry: runs the TypeScript source with tsx (the published package ships a bundle).
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const tsx = require.resolve('tsx/cli');
+const entry = fileURLToPath(new URL('../src/index.ts', import.meta.url));
+const { status } = spawnSync(process.execPath, [tsx, entry, ...process.argv.slice(2)], {
+  stdio: 'inherit',
+});
+process.exit(status ?? 1);

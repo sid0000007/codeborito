@@ -45,5 +45,11 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "exports": {
+    "./handlers": "./src/handlers.ts",
+    "./local": "./src/local/runner.ts",
+    "./poller": "./src/jobs/poller.ts",
+    "./catalog": "./src/processors/catalog.ts"
   }
 }

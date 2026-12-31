@@ -101,3 +101,55 @@ Proposal reviewed and approved; recorded in `architecture.md`.
 - **Scope:** diff-based re-analysis and regeneration, polling/webhooks, cost limits, Playwright
   end-to-end happy path.
 - **Acceptance:** a push results in an updated phase and new lessons without manual steps.
+
+---
+
+# Local CLI track (current focus, from 2026-12-31)
+
+The product now ships first as a **CLI that runs entirely on the user's machine**: a developer
+runs `npx codeborito` (or `pnpm add -D codeborito` then `pnpm codeborito`) inside any git
+repository and gets the learning panel in the browser for that project. Nothing is uploaded to
+us and no GitHub access is needed. The AI is the user's own: a frontier model through any
+OpenAI-compatible API (OpenRouter, OpenAI, …) or a local model (Ollama, LM Studio). The hosted
+GitHub App product (Phases 2–10) stays in the repository and shares every core package.
+
+Same rules as before: each phase ends with all checks passing, a `docs/progress.md` report and
+approval before the next.
+
+## Phase C1 — Local engine
+
+- **Scope:** run the existing pipeline with no Docker, Redis or GitHub.
+  - Database: PGlite (Postgres in WebAssembly, with pgvector) in `<project>/.codeborito/`; the
+    same schema and migrations as Postgres (D29).
+  - Jobs: an in-process runner over the same `job_runs` outbox and job handlers; job events go
+    through memory instead of Redis.
+  - Source: the project's own git repository is the "remote" (fetched into a private bare
+    clone); new commits on the current branch are noticed within seconds.
+  - Panel: one process serves the API and the web app on `localhost` (default port 4321),
+    bound to 127.0.0.1, opened with a one-time sign-in link; single local learner, no GitHub.
+  - `apps/cli` with `codeborito [dir]` (start), `--port`, `--no-open`, and `.codeborito/` added
+    to the project's `.gitignore` on first run.
+- **Acceptance:** in a fresh clone of a public repository, `codeborito` shows the detected phase
+  and lessons with no other setup than the AI settings; a new commit updates them.
+
+## Phase C2 — Bring your own AI
+
+- **Scope:** one OpenAI-compatible provider configured by `CODEBORITO_AI_*` (base URL, key,
+  model, embedding model) with presets for OpenRouter, OpenAI, Ollama and LM Studio; embeddings
+  of other sizes stored by zero-padding (cosine distance is unchanged); cost tracking when the
+  provider reports it; a privacy indicator in the panel (local model = nothing leaves the
+  machine; remote = code excerpts go to that provider); `codeborito doctor` to test the setup.
+- **Acceptance:** the same project produces lectures with a frontier model and with a local
+  Ollama model; with Ollama, no network request leaves the machine.
+
+## Phase C3 — Packaging
+
+- **Scope:** a single installable `codeborito` package (prebuilt web app, bundled engine),
+  video (ffmpeg, voice model) as an optional add-on, Node ≥ 22, a smoke test that installs the
+  packed tarball into a fresh project and runs it.
+- **Acceptance:** `npx <packed tarball>` works in an empty git repository on macOS and Linux.
+
+## Phase C4 — Publish
+
+- **Scope:** package name check, npm release, README for teams, versioning and upgrades of the
+  local database (migrations run on start).

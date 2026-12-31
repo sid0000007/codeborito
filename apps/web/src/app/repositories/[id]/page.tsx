@@ -13,6 +13,8 @@ import { learningApi, learningKeys } from '@/features/jobs/api';
 import { JobProgressBar, JobStatusBadge, jobKindLabel } from '@/features/jobs/job-status';
 import { useJobEvents } from '@/features/jobs/use-job-events';
 import { LessonsCard } from '@/features/lessons/lessons-card';
+import { localizedMessage } from '@/features/local/mode';
+import { useErrorText, useLocalMode } from '@/features/local/use-local-mode';
 import {
   ConceptsCard,
   CurrentPhaseCard,
@@ -56,6 +58,8 @@ const formatBytes = (bytes: number) =>
 export default function RepositoryPage() {
   const { id } = useParams<{ id: string }>();
   const stream = useJobEvents();
+  const errorText = useErrorText();
+  const mode = useLocalMode();
   const cache = useQueryClient();
   const analysis = useQuery({
     queryKey: learningKeys.analysis(id),
@@ -87,7 +91,7 @@ export default function RepositoryPage() {
     return (
       <ErrorState
         title="Analysis unavailable"
-        message={analysis.error.message}
+        message={errorText(analysis.error)}
         onRetry={() => void analysis.refetch()}
       />
     );
@@ -128,7 +132,7 @@ export default function RepositoryPage() {
         <ErrorState
           className="mb-6"
           title="Request failed"
-          message={(sync.error ?? retry.error)!.message}
+          message={errorText((sync.error ?? retry.error)!)}
         />
       )}
 
@@ -154,7 +158,7 @@ export default function RepositoryPage() {
                 </>
               )}
               {phases.error && (
-                <ErrorState title="Phases unavailable" message={phases.error.message} />
+                <ErrorState title="Phases unavailable" message={errorText(phases.error)} />
               )}
               <LessonsCard repositoryId={id} />
               {concepts.data && concepts.data.detectionId && <ConceptsCard data={concepts.data} />}
@@ -175,7 +179,7 @@ export default function RepositoryPage() {
               {jobs.isPending ? (
                 <LoadingState label="Loading jobs" />
               ) : jobs.error ? (
-                <ErrorState message={jobs.error.message} onRetry={() => void jobs.refetch()} />
+                <ErrorState message={errorText(jobs.error)} onRetry={() => void jobs.refetch()} />
               ) : jobs.data.length === 0 ? (
                 <p className="text-sm text-zinc-500">No jobs yet.</p>
               ) : (
@@ -195,7 +199,9 @@ export default function RepositoryPage() {
                       )}
                       {job.status === 'failed' && (
                         <div className="flex items-start gap-2">
-                          <p className="flex-1 text-red-700">{job.error}</p>
+                          <p className="flex-1 text-red-700">
+                            {job.error && localizedMessage(job.error, mode)}
+                          </p>
                           <Button
                             size="sm"
                             variant="secondary"

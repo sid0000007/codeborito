@@ -18,6 +18,8 @@ import { type InlineSegment, lineRange, parseBody, parseInline } from '@/feature
 import { DiagramsSection } from '@/features/diagrams/diagrams-section';
 import { SimulationSection } from '@/features/simulations/simulation-section';
 import { VideoSection } from '@/features/video/video-section';
+import { errorText, LOCAL_AI_SETUP, localizedMessage } from '@/features/local/mode';
+import { useLocalMode } from '@/features/local/use-local-mode';
 
 type Lecture = NonNullable<LessonDetail['lecture']>;
 type Section = LectureSpecDto['sections'][number];
@@ -27,6 +29,9 @@ export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
   useJobEvents();
   const cache = useQueryClient();
+  const mode = useLocalMode();
+  // Local CLI without an AI: lectures cannot be written, so none is requested.
+  const aiOff = mode.kind === 'local' && !mode.info.ai.configured;
   const detail = useQuery({
     queryKey: learningKeys.lesson(id),
     queryFn: ({ signal }) => learningApi.lesson(id, signal),
@@ -57,13 +62,14 @@ export default function LessonPage() {
 
   // Lazy generation: the first visit asks for a lecture. Failures are never retried automatically.
   const requested = useRef(false);
+  // Waits for the mode so a local CLI without an AI never queues a job that must fail.
   useEffect(() => {
-    if (!data || requested.current) return;
+    if (!data || requested.current || mode.kind === 'pending' || aiOff) return;
     if (data.lecture === null && !jobActive && job?.status !== 'failed') {
       requested.current = true;
       generate.mutate();
     }
-  }, [data, job, jobActive, generate]);
+  }, [data, job, jobActive, generate, mode.kind, aiOff]);
 
   // The first time a lecture is shown, the lesson counts as started.
   const started = useRef(false);
@@ -78,7 +84,7 @@ export default function LessonPage() {
     return (
       <ErrorState
         title="Lesson unavailable"
-        message={detail.error.message}
+        message={errorText(detail.error, mode)}
         onRetry={() => void detail.refetch()}
       />
     );
@@ -91,12 +97,16 @@ export default function LessonPage() {
       ? null
       : generate.error;
   const mutationError = generateError ?? regenerate.error ?? progress.error;
-  const failure =
-    !busy && job?.status === 'failed'
-      ? (job.error ?? 'The lecture could not be generated.')
-      : !busy && lecture?.status === 'failed'
-        ? (lecture.error ?? 'The lecture could not be generated.')
-        : null;
+  // Without an AI a failed lecture job is expected: the notice below explains it instead.
+  const failed =
+    aiOff && !spec
+      ? null
+      : !busy && job?.status === 'failed'
+        ? (job.error ?? 'The lecture could not be generated.')
+        : !busy && lecture?.status === 'failed'
+          ? (lecture.error ?? 'The lecture could not be generated.')
+          : null;
+  const failure = failed && localizedMessage(failed, mode);
 
   return (
     <>
@@ -115,7 +125,11 @@ export default function LessonPage() {
             >
               Ask the tutor
             </Link>
-            <Button variant="secondary" disabled={busy} onClick={() => regenerate.mutate()}>
+            <Button
+              variant="secondary"
+              disabled={busy || aiOff}
+              onClick={() => regenerate.mutate()}
+            >
               Regenerate
             </Button>
           </div>
@@ -128,7 +142,11 @@ export default function LessonPage() {
       </p>
 
       {mutationError && (
-        <ErrorState className="mb-6" title="Request failed" message={mutationError.message} />
+        <ErrorState
+          className="mb-6"
+          title="Request failed"
+          message={errorText(mutationError, mode)}
+        />
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -155,6 +173,19 @@ export default function LessonPage() {
                   <LoadingState label="Starting" className="py-2" />
                 )}
               </CardContent>
+            </Card>
+          )}
+          {aiOff && !busy && (
+            <Card role="status" className="border-amber-200 bg-amber-50">
+              <CardHeader>
+                <CardTitle>AI is off</CardTitle>
+                <CardDescription className="text-amber-900">
+                  {spec
+                    ? 'This lecture was written earlier; it can’t be updated without an AI. '
+                    : 'Lectures are written by an AI, so this lesson has no lecture yet. '}
+                  The detected phase and lessons work without one. {LOCAL_AI_SETUP}
+                </CardDescription>
+              </CardHeader>
             </Card>
           )}
           {failure && (
@@ -185,7 +216,9 @@ export default function LessonPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button onClick={() => regenerate.mutate()}>Update the lecture</Button>
+                <Button disabled={aiOff} onClick={() => regenerate.mutate()}>
+                  Update the lecture
+                </Button>
               </CardContent>
             </Card>
           )}

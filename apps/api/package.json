@@ -40,5 +40,9 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "exports": {
+    "./app": "./src/app.ts",
+    "./local-login": "./src/modules/auth/local-login.ts"
   }
 }

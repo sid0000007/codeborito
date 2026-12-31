@@ -1,0 +1,35 @@
+{
+  "name": "@app/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "codeborito CLI: the learning panel for the git repository you run it in, on your machine, with your own AI.",
+  "bin": {
+    "codeborito": "./bin/codeborito.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --dir src --passWithNoTests",
+    "test:integration": "vitest run --dir tests"
+  },
+  "dependencies": {
+    "@app/ai-engine": "workspace:*",
+    "@app/api": "workspace:*",
+    "@app/db": "workspace:*",
+    "@app/shared": "workspace:*",
+    "@app/video": "workspace:*",
+    "@app/worker": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@app/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

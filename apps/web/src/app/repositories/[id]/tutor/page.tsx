@@ -13,6 +13,9 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { learningApi, learningKeys } from '@/features/jobs/api';
+import { LocalSignInHint } from '@/features/local/local-sign-in-hint';
+import { errorText, isLocal, LOCAL_AI_SETUP, localizedMessage } from '@/features/local/mode';
+import { useLocalMode } from '@/features/local/use-local-mode';
 import { TUTOR_MAX_QUESTION, tutorApi, tutorKeys } from '@/features/tutor/api';
 import { AssistantMessage, StreamingAnswer, UserBubble } from '@/features/tutor/tutor-message';
 import { type PendingAnswer, useTutorChat } from '@/features/tutor/use-tutor-chat';
@@ -38,6 +41,7 @@ function Tutor() {
   const cache = useQueryClient();
   const selected = params.get('c');
   const chat = useTutorChat(repositoryId);
+  const mode = useLocalMode();
   const [draft, setDraft] = useState(() => (params.get('q') ?? '').slice(0, TUTOR_MAX_QUESTION));
 
   const list = useQuery({
@@ -104,6 +108,8 @@ function Tutor() {
   if (list.isPending) return <LoadingState label="Loading conversations" />;
   if (list.error) {
     const signedOut = list.error instanceof ApiClientError && list.error.status === 401;
+    if (signedOut && isLocal(mode)) return <LocalSignInHint />;
+    if (signedOut && mode.kind === 'pending') return <LoadingState label="Loading conversations" />;
     return signedOut ? (
       <div className="space-y-3">
         <p>{list.error.message}</p>
@@ -114,7 +120,7 @@ function Tutor() {
     ) : (
       <ErrorState
         title="Tutor unavailable"
-        message={list.error.message}
+        message={errorText(list.error, mode)}
         onRetry={() => void list.refetch()}
       />
     );
@@ -137,9 +143,18 @@ function Tutor() {
           role="status"
           className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
         >
-          The tutor needs <code className="font-mono">OPENROUTER_API_KEY</code> on the server. Add
-          it to the API environment and restart the API to ask questions. Past conversations can
-          still be read.
+          {isLocal(mode) ? (
+            <>
+              AI is off, so the tutor can’t answer questions. {LOCAL_AI_SETUP} Past conversations
+              can still be read.
+            </>
+          ) : (
+            <>
+              The tutor needs <code className="font-mono">OPENROUTER_API_KEY</code> on the server.
+              Add it to the API environment and restart the API to ask questions. Past conversations
+              can still be read.
+            </>
+          )}
         </div>
       )}
 
@@ -163,7 +178,7 @@ function Tutor() {
             <CardContent className="pt-5">
               <ErrorState
                 title="Conversation unavailable"
-                message={detail.error.message}
+                message={errorText(detail.error, mode)}
                 onRetry={() => void detail.refetch()}
               />
               <Button variant="secondary" className="mt-4" onClick={() => select(null)}>
@@ -176,7 +191,7 @@ function Tutor() {
               pending={pendingHere ? chat.pending : null}
               streaming={streaming}
               enabled={enabled}
-              error={chat.error}
+              error={chat.error && localizedMessage(chat.error, mode)}
               draft={draft}
               onDraft={setDraft}
               onAsk={(q) => void submit(q)}

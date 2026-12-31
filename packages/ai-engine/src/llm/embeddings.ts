@@ -1,3 +1,14 @@
+import {
+  endpoint,
+  errorDetail,
+  errorStatus,
+  hasError,
+  httpError,
+  type OpenAiCompatibleOptions,
+  postJson,
+  providerName,
+  readBody,
+} from './http';
 import { LlmError } from './types';
 
 /** Vector size stored in `knowledge_chunks.embedding`; every embedding model must produce it. */
@@ -25,82 +36,127 @@ export interface OpenRouterEmbeddingOptions {
   fetchImpl?: typeof fetch;
 }
 
+export interface OpenAiCompatibleEmbeddingOptions extends OpenAiCompatibleOptions {
+  /** Inputs per request (default 64). */
+  batchSize?: number;
+}
+
+/** An embedder whose native vector size is known once it has answered. */
+export interface SizedEmbeddingProvider extends EmbeddingProvider {
+  /** The model's own vector size (before padding); null until the first answer. */
+  readonly dimensions: number | null;
+}
+
 interface EmbeddingResponse {
   model?: string;
   data?: { index: number; embedding: number[] }[];
   usage?: { prompt_tokens?: number; total_tokens?: number; cost?: number };
-  error?: { message?: string; code?: number | string };
 }
 
-/** OpenRouter's OpenAI-compatible embeddings endpoint. */
-export function openRouterEmbeddings(options: OpenRouterEmbeddingOptions): EmbeddingProvider {
-  const baseUrl = (options.baseUrl ?? 'https://openrouter.ai/api/v1').replace(/\/$/, '');
-  const fetchImpl = options.fetchImpl ?? fetch;
+/**
+ * Pads a vector with zeros to {@link EMBEDDING_DIMENSIONS} so models of any smaller size fit the
+ * fixed `vector(1536)` column.
+ *
+ * This changes no ranking: for a ⊕ 0 and b ⊕ 0 the appended zeros add nothing to the dot
+ * product (Σ aᵢbᵢ + Σ 0·0) nor to either norm (√(Σ aᵢ² + Σ 0²)), so inner product, cosine
+ * distance and Euclidean distance are exactly those of the original vectors. Query and chunk
+ * vectors come from the same model and are padded alike.
+ */
+export function padEmbedding(vector: number[]): number[] {
+  if (vector.length > EMBEDDING_DIMENSIONS)
+    throw new RangeError(`Cannot pad ${vector.length} dimensions to ${EMBEDDING_DIMENSIONS}`);
+  if (vector.length === EMBEDDING_DIMENSIONS) return vector;
+  return [...vector, ...new Array<number>(EMBEDDING_DIMENSIONS - vector.length).fill(0)];
+}
+
+/** OpenAI's text-embedding-3 models can shorten their vectors server-side (`dimensions`). */
+const acceptsDimensions = (model: string) => /text-embedding-3/.test(model);
+
+/**
+ * Embeddings from any OpenAI-compatible `/embeddings` endpoint (OpenRouter, OpenAI, Ollama,
+ * LM Studio, …). Inputs are sent in batches; vectors shorter than 1536 are zero-padded (see
+ * {@link padEmbedding}); longer ones are rejected unless the model can shorten them.
+ */
+export function openAiCompatibleEmbeddings(
+  options: OpenAiCompatibleEmbeddingOptions,
+): SizedEmbeddingProvider {
+  const ep = endpoint(options);
+  const batchSize = Math.max(1, options.batchSize ?? 64);
+  const sendDimensions =
+    ep.flavor !== 'ollama' && ep.flavor !== 'lmstudio' && acceptsDimensions(ep.model);
+  let dimensions: number | null = null;
+
+  async function embedBatch(texts: string[]): Promise<EmbeddingResult> {
+    const res = await postJson(
+      ep,
+      '/embeddings',
+      {
+        model: ep.model,
+        input: texts,
+        ...(sendDimensions && { dimensions: EMBEDDING_DIMENSIONS }),
+        ...(ep.flavor === 'openrouter' && { usage: { include: true } }),
+      },
+      'Embedding',
+    );
+    const { json, raw } = await readBody<EmbeddingResponse>(res);
+    if (!res.ok || hasError(json))
+      throw httpError('Embedding', errorStatus(res, json), errorDetail(json, raw));
+    if (!json)
+      throw new LlmError(`Embedding provider returned HTTP ${res.status} without JSON`, true);
+    const data = [...(json.data ?? [])].sort((a, b) => a.index - b.index);
+    if (data.length !== texts.length)
+      throw new LlmError(
+        `Embedding provider returned ${data.length} vectors for ${texts.length} inputs`,
+        true,
+      );
+    const size = data[0]!.embedding.length;
+    if (!size || data.some((d) => d.embedding.length !== size))
+      throw new LlmError('Embedding provider returned vectors of different sizes', true);
+    if (size > EMBEDDING_DIMENSIONS)
+      throw new LlmError(
+        `Embedding model ${ep.model} returns ${size} dimensions; at most ${EMBEDDING_DIMENSIONS} are supported. ` +
+          'Choose a smaller embedding model (e.g. nomic-embed-text, 768) or disable embeddings ' +
+          '(full-text search only).',
+        false,
+      );
+    dimensions = size;
+    return {
+      vectors: data.map((d) => padEmbedding(d.embedding)),
+      model: json.model ?? ep.model,
+      inputTokens: json.usage?.prompt_tokens ?? json.usage?.total_tokens ?? 0,
+      costUsd: typeof json.usage?.cost === 'number' ? json.usage.cost : null,
+    };
+  }
+
   return {
-    name: 'openrouter',
-    model: options.model,
+    name: providerName(ep.flavor),
+    model: ep.model,
+    get dimensions() {
+      return dimensions;
+    },
     async embed(texts) {
-      if (!texts.length) return { vectors: [], model: options.model, inputTokens: 0, costUsd: 0 };
-      let res: Response;
-      try {
-        res = await fetchImpl(`${baseUrl}/embeddings`, {
-          method: 'POST',
-          headers: {
-            authorization: `Bearer ${options.apiKey}`,
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: options.model,
-            input: texts,
-            dimensions: EMBEDDING_DIMENSIONS,
-            usage: { include: true },
-          }),
-          signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
-        });
-      } catch (error) {
-        const timedOut = error instanceof Error && error.name === 'TimeoutError';
-        throw new LlmError(
-          timedOut ? 'Embedding request timed out' : 'Embedding request failed to send',
-          true,
-        );
+      if (!texts.length) return { vectors: [], model: ep.model, inputTokens: 0, costUsd: 0 };
+      const out: EmbeddingResult = { vectors: [], model: ep.model, inputTokens: 0, costUsd: null };
+      for (let i = 0; i < texts.length; i += batchSize) {
+        const r = await embedBatch(texts.slice(i, i + batchSize));
+        out.vectors.push(...r.vectors);
+        out.model = r.model;
+        out.inputTokens += r.inputTokens;
+        if (r.costUsd !== null) out.costUsd = (out.costUsd ?? 0) + r.costUsd;
       }
-      let body: EmbeddingResponse;
-      try {
-        body = (await res.json()) as EmbeddingResponse;
-      } catch {
-        throw new LlmError(
-          `Embedding provider returned HTTP ${res.status} without JSON`,
-          res.status >= 500,
-        );
-      }
-      if (!res.ok || body.error) {
-        const status = res.ok ? Number(body.error?.code) || 502 : res.status;
-        const detail = (body.error?.message ?? '').slice(0, 200);
-        throw new LlmError(
-          `Embedding provider error ${status}${detail ? `: ${detail}` : ''}`,
-          status === 408 || status === 429 || status >= 500,
-        );
-      }
-      const data = [...(body.data ?? [])].sort((a, b) => a.index - b.index);
-      if (data.length !== texts.length)
-        throw new LlmError(
-          `Embedding provider returned ${data.length} vectors for ${texts.length} inputs`,
-          true,
-        );
-      for (const d of data)
-        if (d.embedding.length !== EMBEDDING_DIMENSIONS)
-          throw new LlmError(
-            `Embedding model returned ${d.embedding.length} dimensions; ${EMBEDDING_DIMENSIONS} are required`,
-            false,
-          );
-      return {
-        vectors: data.map((d) => d.embedding),
-        model: body.model ?? options.model,
-        inputTokens: body.usage?.prompt_tokens ?? body.usage?.total_tokens ?? 0,
-        costUsd: typeof body.usage?.cost === 'number' ? body.usage.cost : null,
-      };
+      return out;
     },
   };
+}
+
+/** OpenRouter preset of {@link openAiCompatibleEmbeddings}. */
+export function openRouterEmbeddings(options: OpenRouterEmbeddingOptions): SizedEmbeddingProvider {
+  return openAiCompatibleEmbeddings({
+    ...options,
+    baseUrl: options.baseUrl ?? 'https://openrouter.ai/api/v1',
+    flavor: 'openrouter',
+    timeoutMs: options.timeoutMs ?? 60_000,
+  });
 }
 
 /**

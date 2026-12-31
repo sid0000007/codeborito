@@ -3,6 +3,7 @@ export * from './api/github';
 export * from './api/jobs';
 export * from './api/phases';
 export * from './api/lessons';
+export * from './api/local';
 export * from './env/parse-env';
 export * from './errors/app-error';
 export * from './errors/error-codes';

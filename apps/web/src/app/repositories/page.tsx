@@ -12,6 +12,9 @@ import { apiClient } from '@/lib/api';
 import { ApiClientError } from '@/lib/api-client';
 import { learningKeys } from '@/features/jobs/api';
 import { ConnectedRepositories } from '@/features/repositories/connected-repositories';
+import { LocalSignInHint } from '@/features/local/local-sign-in-hint';
+import { isLocal } from '@/features/local/mode';
+import { useLocalMode } from '@/features/local/use-local-mode';
 
 const key = ['github', 'workspace'] as const;
 export default function RepositoriesPage() {
@@ -24,11 +27,14 @@ export default function RepositoriesPage() {
 function RepositorySettings() {
   const failed = useSearchParams().get('connection') === 'failed';
   const cache = useQueryClient();
+  const mode = useLocalMode();
   const workspace = useQuery({
     queryKey: key,
     queryFn: ({ signal }) =>
       apiClient.get('/api/v1/github/workspace', githubWorkspaceSchema, { signal }),
     retry: false,
+    // The local CLI has no GitHub: nothing to ask.
+    enabled: !isLocal(mode),
   });
   const save = useMutation({
     mutationFn: (body: { installationId: number; githubId: number; selected: boolean }) =>
@@ -54,6 +60,23 @@ function RepositorySettings() {
     },
   });
   const { data, error } = workspace;
+  if (mode.kind === 'local')
+    return (
+      <>
+        <PageHeader
+          title={mode.info.project.name}
+          description={`Watching ${mode.info.project.branch} for new commits.`}
+        />
+        <ConnectedRepositories />
+      </>
+    );
+  if (mode.kind === 'signed-out')
+    return (
+      <>
+        <PageHeader title="Repositories" />
+        <LocalSignInHint />
+      </>
+    );
   const connect = (
     <a className="underline" href="/api/v1/auth/github/login">
       Sign in with GitHub
@@ -71,7 +94,7 @@ function RepositorySettings() {
           message="The authorization expired, was cancelled, or could not be verified. Start sign-in again using the configured local web address."
         />
       )}
-      {workspace.isPending ? (
+      {workspace.isPending || (mode.kind === 'pending' && error) ? (
         <LoadingState label="Checking your GitHub connection" />
       ) : error ? (
         <div className="space-y-4">

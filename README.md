@@ -4,10 +4,38 @@ Learn engineering from your own GitHub repositories. The platform syncs your cod
 engineering phase your project is in, and generates lectures, diagrams, simulations, narrated
 videos and a tutor grounded in your own code.
 
-> Status: **Phase 10 — keeps up with your pushes.** Local development only.
+> Status: **Local CLI track, phase C1 (local engine).** The hosted product (Phases 0–10) is
+> complete for local development.
 > Architecture: [docs/architecture.md](docs/architecture.md) ·
 > Plan: [docs/development-plan.md](docs/development-plan.md) ·
 > Progress: [docs/progress.md](docs/progress.md)
+
+## Run it on your own project (local CLI, preview)
+
+`codeborito` runs entirely on your machine: no GitHub access, no Docker, nothing uploaded to us.
+The AI is yours: a frontier model through any OpenAI-compatible API, or a local model.
+
+```sh
+# from this repository, until the package is published (phase C4)
+node apps/cli/bin/codeborito.js /path/to/your/project
+```
+
+It prints a one-time sign-in link and opens the panel on `http://127.0.0.1:4321`. New commits on
+the checked-out branch show up within seconds. Data lives in `<project>/.codeborito/` (kept out of
+git through `.git/info/exclude`). Choose the AI in your shell or the project's `.env` /
+`.env.local` (codeborito reads only `CODEBORITO_*`, `OPENROUTER_*` and `LLM_*` keys there):
+
+| You want                     | Settings                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Local model, code stays here | `CODEBORITO_AI_PROVIDER=ollama` (then `ollama pull qwen2.5-coder:7b` and `ollama pull nomic-embed-text`) |
+| OpenRouter                   | `CODEBORITO_AI_PROVIDER=openrouter`, `CODEBORITO_AI_API_KEY=…`                                           |
+| OpenAI                       | `CODEBORITO_AI_PROVIDER=openai`, `CODEBORITO_AI_API_KEY=…`                                               |
+| LM Studio / other server     | `CODEBORITO_AI_PROVIDER=lmstudio` or `custom` with `CODEBORITO_AI_BASE_URL`, `CODEBORITO_AI_MODEL`       |
+
+Optional: `CODEBORITO_AI_MODEL`, `CODEBORITO_AI_EMBEDDING_MODEL` (`none` = keyword search only),
+`CODEBORITO_AI_DAILY_BUDGET_USD` (default 2, for providers that report cost). Without AI you get
+phases and code facts; lectures and the tutor need a model. `codeborito doctor` checks the setup.
+Lesson videos are not available in the CLI yet.
 
 ## Prerequisites
 

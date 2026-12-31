@@ -7,11 +7,14 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { learningApi, learningKeys } from '@/features/jobs/api';
 import { JobProgressBar, JobStatusBadge, jobKindLabel } from '@/features/jobs/job-status';
 import { useJobEvents } from '@/features/jobs/use-job-events';
+import { errorText, isLocal, localizedMessage } from '@/features/local/mode';
+import { useLocalMode } from '@/features/local/use-local-mode';
 
 /** Monitored repositories with their latest sync/analysis job, updated live. */
 export function ConnectedRepositories() {
   useJobEvents();
   const cache = useQueryClient();
+  const mode = useLocalMode();
   const list = useQuery({
     queryKey: learningKeys.repositories,
     queryFn: ({ signal }) => learningApi.repositories(signal),
@@ -26,7 +29,7 @@ export function ConnectedRepositories() {
     return (
       <ErrorState
         title="Repositories unavailable"
-        message={list.error.message}
+        message={errorText(list.error, mode)}
         onRetry={() => void list.refetch()}
       />
     );
@@ -55,7 +58,7 @@ export function ConnectedRepositories() {
               className="ml-auto text-sm text-zinc-500"
               title={
                 repo.lastCheckedAt
-                  ? `Checked GitHub for new commits at ${new Date(repo.lastCheckedAt).toLocaleString()}`
+                  ? `${isLocal(mode) ? 'Checked' : 'Checked GitHub'} for new commits at ${new Date(repo.lastCheckedAt).toLocaleString()}`
                   : undefined
               }
             >
@@ -75,7 +78,7 @@ export function ConnectedRepositories() {
           </div>
           {repo.latestJob && <JobProgressBar job={repo.latestJob} />}
           {repo.latestJob?.status === 'failed' && repo.latestJob.error && (
-            <p className="text-sm text-red-700">{repo.latestJob.error}</p>
+            <p className="text-sm text-red-700">{localizedMessage(repo.latestJob.error, mode)}</p>
           )}
         </li>
       ))}
@@ -88,7 +91,7 @@ export function ConnectedRepositories() {
   );
 }
 
-/** "just now", "5 min ago", "3 h ago": when GitHub was last asked for new commits. */
+/** "just now", "5 min ago", "3 h ago": when the source was last asked for new commits. */
 export function checkedAgo(iso: string, now = Date.now()): string {
   const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
   if (minutes < 1) return 'just now';

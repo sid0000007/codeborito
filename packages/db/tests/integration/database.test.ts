@@ -23,9 +23,10 @@ describe('database (integration)', () => {
   });
 
   it('has the migrated users table', async () => {
-    const rows = await connection.db.execute<{ table: string | null }>(
+    // postgres-js returns rows as an array (raw results differ between drivers).
+    const rows = (await connection.db.execute(
       sql`select to_regclass('public.users')::text as "table"`,
-    );
+    )) as unknown as { table: string | null }[];
     expect(rows[0]?.table).toBe('users');
   });
 

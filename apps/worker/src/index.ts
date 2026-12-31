@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import { openRouterEmbeddings, openRouterProvider } from '@app/ai-engine';
 import { createDatabase, pingDatabase } from '@app/db';
 import { EnvValidationError } from '@app/shared';
@@ -10,17 +9,10 @@ import { Queue, Worker } from 'bullmq';
 import { QUEUE_BY_KIND, startDispatcher, trackedProcessor } from './jobs/runtime';
 import { githubDeliveryProcessor } from './processors/github-delivery';
 import { seedCatalog } from './processors/catalog';
-import { repoAnalyzeHandler } from './processors/repo-analyze';
-import { diagramGenerateHandler } from './processors/diagram-generate';
-import { lectureGenerateHandler } from './processors/lecture-generate';
-import { simulationGenerateHandler } from './processors/simulation-generate';
-import { videoGenerateHandler } from './processors/video-generate';
 import { startPoller } from './jobs/poller';
+import { createJobHandlers, type JobSpec } from './handlers';
 import { mediaStorageFrom } from '@app/video/storage';
 import { kokoroTts } from '@app/video/tts';
-import { repoDetectHandler } from './processors/repo-detect';
-import { repoIndexHandler } from './processors/repo-index';
-import { repoSyncHandler } from './processors/repo-sync';
 import { startPublisher } from './webhooks';
 
 loadWorkspaceEnv();
@@ -98,87 +90,33 @@ const embedder = config.llm
   : null;
 const llmDailyBudgetUsd = config.llm?.dailyBudgetUsd ?? 0;
 const llmProjectDailyBudgetUsd = config.llm?.projectDailyBudgetUsd ?? 0;
-const detect = { ...access, llm, llmDailyBudgetUsd, llmProjectDailyBudgetUsd };
 const queues = Object.fromEntries(
   Object.values(QUEUE_BY_KIND).map((name) => [name, new Queue(name, { connection })]),
 );
+const handlers = createJobHandlers({
+  ...access,
+  llm,
+  embedder,
+  llmDailyBudgetUsd,
+  llmProjectDailyBudgetUsd,
+  lectureRefreshMax: config.lectureRefreshMax,
+  media: {
+    storage: mediaStorageFrom(config.media.storage),
+    tts: config.media.tts ? kokoroTts({ voice: config.media.tts.voice }) : null,
+  },
+});
 const workers = [
   new Worker('github-events', githubDeliveryProcessor(database.db, logger), {
     connection,
     concurrency: 4,
   }),
-  new Worker(QUEUE_BY_KIND['repo.sync'], trackedProcessor(deps, repoSyncHandler(access)), {
-    connection,
-    concurrency: 2,
-  }),
-  new Worker(QUEUE_BY_KIND['repo.analyze'], trackedProcessor(deps, repoAnalyzeHandler(access)), {
-    connection,
-    concurrency: 2,
-  }),
-  new Worker(QUEUE_BY_KIND['repo.detect'], trackedProcessor(deps, repoDetectHandler(detect)), {
-    connection,
-    concurrency: 2,
-  }),
-  new Worker(
-    QUEUE_BY_KIND['repo.index'],
-    trackedProcessor(
-      deps,
-      repoIndexHandler({
-        ...access,
-        embedder,
-        llmDailyBudgetUsd,
-        llmProjectDailyBudgetUsd,
-        lectureRefresh: { max: llm ? config.lectureRefreshMax : 0 },
+  ...(Object.entries(handlers) as [keyof typeof handlers, JobSpec][]).map(
+    ([kind, spec]) =>
+      new Worker(QUEUE_BY_KIND[kind], trackedProcessor(deps, spec.handler), {
+        connection,
+        concurrency: spec.concurrency,
+        ...(spec.lockDurationMs && { lockDuration: spec.lockDurationMs }),
       }),
-    ),
-    { connection, concurrency: 1 },
-  ),
-  new Worker(
-    QUEUE_BY_KIND['lecture.generate'],
-    trackedProcessor(
-      deps,
-      lectureGenerateHandler({
-        ...access,
-        llm,
-        embedder,
-        llmDailyBudgetUsd,
-        llmProjectDailyBudgetUsd,
-      }),
-    ),
-    { connection, concurrency: 2 },
-  ),
-  new Worker(
-    QUEUE_BY_KIND['diagram.generate'],
-    trackedProcessor(
-      deps,
-      diagramGenerateHandler({ ...access, llm, llmDailyBudgetUsd, llmProjectDailyBudgetUsd }),
-    ),
-    { connection, concurrency: 2 },
-  ),
-  new Worker(
-    QUEUE_BY_KIND['simulation.generate'],
-    trackedProcessor(
-      deps,
-      simulationGenerateHandler({ ...access, llm, llmDailyBudgetUsd, llmProjectDailyBudgetUsd }),
-    ),
-    { connection, concurrency: 2 },
-  ),
-  // One render at a time: the voice model and ffmpeg are CPU-heavy. Locks outlive long renders.
-  new Worker(
-    QUEUE_BY_KIND['video.generate'],
-    trackedProcessor(
-      deps,
-      videoGenerateHandler({
-        ...access,
-        llm,
-        llmDailyBudgetUsd,
-        llmProjectDailyBudgetUsd,
-        tts: config.media.tts ? kokoroTts({ voice: config.media.tts.voice }) : null,
-        media: mediaStorageFrom(config.media.storage),
-        workDir: join(config.storageDir, 'tmp', 'video'),
-      }),
-    ),
-    { connection, concurrency: 1, lockDuration: 300_000 },
   ),
 ];
 for (const worker of workers)

@@ -63,6 +63,8 @@ async function gitAuth(
   if (deps.token) return { token: await deps.token(repo.installationId, repo.githubId) };
   if (deps.githubApp)
     return { token: await installationToken(deps.githubApp, repo.installationId, repo.githubId) };
+  // A local remote (the CLI's own project, test fixtures) is read straight from disk.
+  if (deps.remoteUrl) return undefined;
   if (repo.isPrivate)
     throw new UnrecoverableError(
       'Private repositories need GITHUB_APP_PRIVATE_KEY (see README: Connect a GitHub App).',
