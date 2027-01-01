@@ -630,7 +630,7 @@ Phase 4 was approved on 2026-12-27 with OpenRouter as the LLM provider (D15).
   displayed the expected setup error with GitHub credentials absent.
 - **Pending external acceptance:** no GitHub App credentials were configured. No real account
   was authorized, repository installed, push made, or external webhook received. Follow the
-  [GitHub setup and live push check](../README.md#connect-a-github-app) before signing off.
+  [GitHub setup and live push check](development.md#connect-a-github-app) before signing off.
 - **Boundary:** token expiry requires sign-in again. Delivery records and queued jobs are
   retained locally; no clone, analysis consumer or production deployment was added.
   Phase 3 is awaiting approval.
