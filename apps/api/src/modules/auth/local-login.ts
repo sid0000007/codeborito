@@ -7,7 +7,7 @@ import { authCookieOptions, currentLearner, SESSION_COOKIE } from './session';
 /** What the panel shows about the local CLI: the project and where the AI runs. */
 export interface LocalInfo {
   mode: 'local';
-  project: { name: string; branch: string };
+  project: { name: string; branch: string; repositoryId: string };
   ai: {
     configured: boolean;
     /** e.g. "Ollama · qwen2.5-coder:7b" */

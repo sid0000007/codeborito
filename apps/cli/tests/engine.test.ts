@@ -107,7 +107,11 @@ describe('codeborito engine', () => {
 
     const local = await fetch(`${engine.url}/api/v1/local`, { headers: { cookie } });
     expect(await local.json()).toMatchObject({
-      data: { mode: 'local', project: { branch: 'main' }, ai: { configured: false } },
+      data: {
+        mode: 'local',
+        project: { branch: 'main', repositoryId: engine.repositoryId },
+        ai: { configured: false },
+      },
     });
 
     expect((await fetch(link, { redirect: 'manual' })).status).toBe(401); // used

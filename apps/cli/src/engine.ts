@@ -261,7 +261,11 @@ export async function startEngine(o: EngineOptions): Promise<Engine> {
         login: codes,
         info: () => ({
           mode: 'local',
-          project: { name: project.name, branch: project.branch },
+          project: {
+            name: project.name,
+            branch: project.branch,
+            repositoryId: learner.repositoryId,
+          },
           ai: {
             configured: Boolean(ai.config),
             label: ai.config?.label ?? null,

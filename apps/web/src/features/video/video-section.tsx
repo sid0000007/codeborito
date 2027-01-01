@@ -2,13 +2,15 @@
 
 import type { JobRunDto, LessonVideo } from '@app/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MonitorPlay, RefreshCw, Video } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { learningApi, learningKeys } from '@/features/jobs/api';
 import { JobProgressBar, isJobActive } from '@/features/jobs/job-status';
+import { CardIconTitle } from '@/features/lessons/section-heading';
 import { activeChapterIndex, formatClock } from './chapters';
 
 /**
@@ -40,7 +42,7 @@ export function VideoSection({
       : create.error;
 
   const progress = busy && (
-    <div className="space-y-2 text-sm text-zinc-500" aria-live="polite">
+    <div className="space-y-2 rounded-lg bg-zinc-50 p-3 text-sm text-zinc-600" aria-live="polite">
       <p>
         {video ? 'Re-recording the video' : 'Making the video'}
         {active && job.message ? ` · ${job.message}` : '…'}
@@ -53,9 +55,9 @@ export function VideoSection({
   );
 
   return (
-    <Card>
+    <Card id="video" className="scroll-mt-24">
       <CardHeader>
-        <CardTitle>Video</CardTitle>
+        <CardIconTitle icon={<MonitorPlay />}>Video</CardIconTitle>
         {!video && (
           <CardDescription>Watch this lesson as a narrated video with chapters.</CardDescription>
         )}
@@ -72,7 +74,11 @@ export function VideoSection({
             {job.error ?? 'unknown error.'}
           </p>
         )}
-        {error && <p className="text-red-700">{error.message}</p>}
+        {error && (
+          <p role="alert" className="text-red-700">
+            {error.message}
+          </p>
+        )}
         {!busy && enabled && (
           <div className="flex flex-wrap gap-2">
             {video ? (
@@ -84,10 +90,12 @@ export function VideoSection({
                     create.mutate(true);
                 }}
               >
+                <RefreshCw aria-hidden />
                 Re-record
               </Button>
             ) : (
               <Button size="sm" onClick={() => create.mutate(false)}>
+                <Video aria-hidden />
                 {job?.status === 'failed' ? 'Try again' : 'Create video'}
               </Button>
             )}
@@ -121,7 +129,7 @@ function VideoPlayer({ video }: { video: LessonVideo }) {
         poster={video.thumbnailUrl ?? undefined}
         src={video.videoUrl}
         onTimeUpdate={(e) => setTimeMs(e.currentTarget.currentTime * 1000)}
-        className="aspect-video w-full rounded-md bg-black"
+        className="aspect-video w-full rounded-lg bg-zinc-950"
       >
         {video.captionsUrl && (
           <track kind="captions" srcLang="en" label="English" src={video.captionsUrl} />
@@ -129,7 +137,8 @@ function VideoPlayer({ video }: { video: LessonVideo }) {
       </video>
       {video.scenes.length > 0 && (
         <nav aria-label="Video chapters">
-          <ol className="space-y-1">
+          <p className="mb-2 text-xs font-bold tracking-wide text-zinc-500 uppercase">Chapters</p>
+          <ol className="space-y-0.5">
             {video.scenes.map((scene, i) => (
               <li key={scene.index}>
                 <button
@@ -137,9 +146,9 @@ function VideoPlayer({ video }: { video: LessonVideo }) {
                   onClick={() => seek(scene.startMs)}
                   aria-current={i === current ? 'true' : undefined}
                   className={cn(
-                    'flex w-full items-baseline gap-3 rounded-md px-2 py-1 text-left hover:bg-zinc-100',
-                    'focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none',
-                    i === current && 'bg-zinc-100 font-medium text-zinc-900',
+                    'flex w-full items-baseline gap-3 rounded-lg px-3 py-2 text-left text-zinc-700 hover:bg-zinc-50',
+                    'focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none',
+                    i === current && 'bg-brand-50 font-semibold text-brand-700 hover:bg-brand-50',
                   )}
                 >
                   <span className="w-12 shrink-0 font-mono text-xs text-zinc-500 tabular-nums">

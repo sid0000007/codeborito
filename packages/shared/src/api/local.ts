@@ -7,7 +7,8 @@ import { z } from 'zod';
  */
 export const localInfoSchema = z.object({
   mode: z.literal('local'),
-  project: z.object({ name: z.string(), branch: z.string() }),
+  /** The one repository the CLI follows: the panel links lessons and the tutor to it. */
+  project: z.object({ name: z.string(), branch: z.string(), repositoryId: z.string() }),
   ai: z.object({
     configured: z.boolean(),
     /** e.g. "Ollama · qwen2.5-coder:7b"; null when no AI is configured. */

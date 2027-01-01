@@ -7,7 +7,7 @@ export function Spinner({ className, label = 'Loading' }: { className?: string; 
       aria-label={label}
       viewBox="0 0 24 24"
       fill="none"
-      className={cn('size-5 animate-spin text-zinc-500', className)}
+      className={cn('size-5 animate-spin text-brand-500', className)}
     >
       <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
       <path

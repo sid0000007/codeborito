@@ -2,13 +2,11 @@
 
 import type { ConversationSummary, TutorMessageDto } from '@app/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageSquarePlus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronDown, MessageSquare, Plus, Send, Square, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PageHeader } from '@/components/layout/page-header';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { ApiClientError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
@@ -79,7 +77,9 @@ function Tutor() {
     },
   });
 
+  const [pickerOpen, setPickerOpen] = useState(false);
   const select = (id: string | null) => {
+    setPickerOpen(false);
     if (id === selected) return;
     chat.stop();
     chat.clearError();
@@ -100,6 +100,14 @@ function Tutor() {
     if (outcome === 'rejected') setDraft((current) => current || text);
   };
 
+  const conversations = list.data?.conversations ?? [];
+  const current = conversations.find((c) => c.id === selected) ?? null;
+  const firstMessage = detail.data && selected ? detail.data.messages[0] : undefined;
+  const chatTitle = selected
+    ? (detail.data?.conversation.title ?? current?.title ?? 'Conversation')
+    : 'New conversation';
+  const startedAt = firstMessage ? new Date(firstMessage.createdAt).toLocaleString() : null;
+
   const repositoryName =
     detail.data?.repository.fullName ??
     repositories.data?.find((r) => r.id === repositoryId)?.fullName ??
@@ -111,9 +119,9 @@ function Tutor() {
     if (signedOut && isLocal(mode)) return <LocalSignInHint />;
     if (signedOut && mode.kind === 'pending') return <LoadingState label="Loading conversations" />;
     return signedOut ? (
-      <div className="space-y-3">
-        <p>{list.error.message}</p>
-        <a className="underline" href="/api/v1/auth/github/login">
+      <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-card">
+        <p className="text-[15px] text-zinc-700">{list.error.message}</p>
+        <a className={buttonClasses()} href="/api/v1/auth/github/login">
           Sign in with GitHub
         </a>
       </div>
@@ -126,22 +134,36 @@ function Tutor() {
     );
   }
 
+  const deleting = remove.isPending ? remove.variables : null;
+  const onDelete = (c: ConversationSummary) => {
+    if (window.confirm(`Delete the conversation “${c.title}”? This cannot be undone.`))
+      remove.mutate(c.id);
+  };
+  const removeError = remove.error?.message ?? null;
+
   return (
-    <>
-      <PageHeader
-        title="Ask the tutor"
-        description={`Questions about ${repositoryName}, answered from its code and lessons.`}
-      />
-      <p className="mb-6 text-sm">
-        <Link href={`/repositories/${repositoryId}`} className="underline">
-          ← {repositoryName}
+    // On desktop the tutor fills the viewport below the top bar (4rem) and page padding (5rem).
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-9rem)] lg:min-h-[34rem]">
+      <div className="flex shrink-0 flex-col gap-1">
+        <Link
+          href={`/repositories/${repositoryId}`}
+          className="inline-flex min-h-10 w-fit items-center gap-1.5 rounded-full text-sm font-semibold text-brand-600 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none sm:min-h-0"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          <span className="truncate">{repositoryName}</span>
         </Link>
-      </p>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight text-zinc-900">
+          Ask the tutor
+        </h1>
+        <p className="text-[15px] text-zinc-500">
+          Questions about {repositoryName}, answered from its code and lessons.
+        </p>
+      </div>
 
       {!enabled && (
         <div
           role="status"
-          className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          className="shrink-0 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
         >
           {isLocal(mode) ? (
             <>
@@ -158,24 +180,100 @@ function Tutor() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-        <ConversationList
-          conversations={list.data.conversations}
-          selected={selected}
-          onSelect={select}
-          deleting={remove.isPending ? remove.variables : null}
-          onDelete={(c) => {
-            if (window.confirm(`Delete the conversation “${c.title}”? This cannot be undone.`))
-              remove.mutate(c.id);
-          }}
-          error={remove.error?.message ?? null}
-        />
+      {/* Below lg: conversations collapse into a disclosure above the chat. */}
+      <div className="shrink-0 lg:hidden">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-expanded={pickerOpen}
+            aria-controls="tutor-conversations-mobile"
+            onClick={() => setPickerOpen((open) => !open)}
+            className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 text-left text-sm text-zinc-800 hover:bg-zinc-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+          >
+            <span className="shrink-0 font-semibold">Conversations</span>
+            <span className="min-w-0 flex-1 truncate text-zinc-500">
+              {current?.title ?? (selected ? '' : 'New conversation')}
+            </span>
+            <ChevronDown
+              className={cn(
+                'size-4 shrink-0 text-zinc-500 transition-transform',
+                pickerOpen && 'rotate-180',
+              )}
+              aria-hidden
+            />
+          </button>
+          <Button
+            variant="subtle"
+            size="icon"
+            aria-label="New conversation"
+            onClick={() => select(null)}
+          >
+            <Plus aria-hidden />
+          </Button>
+        </div>
+        {pickerOpen && (
+          <div
+            id="tutor-conversations-mobile"
+            className="mt-2 max-h-80 overflow-y-auto rounded-xl border border-zinc-200 bg-zinc-50 p-2"
+          >
+            <ConversationItems
+              conversations={conversations}
+              selected={selected}
+              onSelect={select}
+              onDelete={onDelete}
+              deleting={deleting}
+              error={removeError}
+            />
+          </div>
+        )}
+      </div>
 
-        <Card className="flex min-h-[32rem] flex-col">
+      <div className="flex flex-col gap-6 lg:min-h-0 lg:flex-1 lg:flex-row">
+        <aside
+          aria-label="Conversations"
+          className="hidden w-72 shrink-0 flex-col gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 lg:flex"
+        >
+          <Button className="w-full" onClick={() => select(null)}>
+            <Plus aria-hidden />
+            New conversation
+          </Button>
+          <div className="flex min-h-0 flex-1 flex-col">
+            <p className="mb-2 px-2 text-xs font-bold tracking-wide text-zinc-500 uppercase">
+              Recent
+            </p>
+            <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+              <ConversationItems
+                conversations={conversations}
+                selected={selected}
+                onSelect={select}
+                onDelete={onDelete}
+                deleting={deleting}
+                error={removeError}
+              />
+            </div>
+          </div>
+        </aside>
+
+        {/* No overflow-hidden here: the composer is sticky to the window below lg. */}
+        <section
+          aria-label="Chat"
+          className="flex min-h-[28rem] min-w-0 flex-1 flex-col rounded-xl border border-zinc-200 bg-white shadow-card lg:min-h-0"
+        >
+          <header className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3 sm:px-5">
+            <div className="min-w-0">
+              <h2 className="truncate text-[17px] leading-6 font-semibold text-zinc-900">
+                {chatTitle}
+              </h2>
+              <p className="truncate text-xs text-zinc-500">
+                {repositoryName}
+                {startedAt && ` · Started ${startedAt}`}
+              </p>
+            </div>
+          </header>
           {selected && detail.isPending && !pendingHere ? (
-            <LoadingState label="Loading conversation" />
+            <LoadingState label="Loading conversation" className="flex-1" />
           ) : selected && detail.error && !pendingHere ? (
-            <CardContent className="pt-5">
+            <div className="p-4 sm:p-5">
               <ErrorState
                 title="Conversation unavailable"
                 message={errorText(detail.error, mode)}
@@ -184,7 +282,7 @@ function Tutor() {
               <Button variant="secondary" className="mt-4" onClick={() => select(null)}>
                 Start a new conversation
               </Button>
-            </CardContent>
+            </div>
           ) : (
             <ChatView
               messages={detail.data && selected ? detail.data.messages : []}
@@ -198,13 +296,13 @@ function Tutor() {
               onStop={chat.stop}
             />
           )}
-        </Card>
+        </section>
       </div>
-    </>
+    </div>
   );
 }
 
-function ConversationList({
+function ConversationItems({
   conversations,
   selected,
   onSelect,
@@ -220,54 +318,61 @@ function ConversationList({
   error: string | null;
 }) {
   return (
-    <Card className="self-start">
-      <CardHeader className="flex-row items-center justify-between">
-        <CardTitle>Conversations</CardTitle>
-        <Button size="sm" variant="secondary" onClick={() => onSelect(null)}>
-          <MessageSquarePlus className="size-4" aria-hidden />
-          New
-        </Button>
-      </CardHeader>
-      <CardContent>
-        {error && <p className="mb-2 text-sm text-red-700">{error}</p>}
-        {conversations.length === 0 ? (
-          <CardDescription>No conversations yet. Ask your first question.</CardDescription>
-        ) : (
-          <ul className="-mx-2 space-y-0.5" aria-label="Conversations">
-            {conversations.map((c) => (
-              <li key={c.id} className="group flex items-center gap-1">
+    <>
+      {error && <p className="mb-2 px-2 text-sm text-red-700">{error}</p>}
+      {conversations.length === 0 ? (
+        <p className="px-2 py-1 text-sm text-zinc-500">
+          No conversations yet. Ask your first question.
+        </p>
+      ) : (
+        <ul className="space-y-1" aria-label="Conversations">
+          {conversations.map((c) => {
+            const active = c.id === selected;
+            return (
+              <li
+                key={c.id}
+                className={cn(
+                  'group flex items-center gap-1 rounded-lg border',
+                  active
+                    ? 'border-zinc-200 bg-white shadow-card'
+                    : 'border-transparent hover:bg-white/70',
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => onSelect(c.id)}
-                  aria-current={c.id === selected ? 'page' : undefined}
-                  className={cn(
-                    'min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-sm hover:bg-zinc-100',
-                    'focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none',
-                    c.id === selected && 'bg-zinc-100 font-medium',
-                  )}
+                  aria-current={active ? 'page' : undefined}
+                  className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
                 >
-                  <span className="block truncate">{c.title}</span>
-                  <span className="block text-xs font-normal text-zinc-500">
+                  <span
+                    className={cn(
+                      'block truncate text-sm font-semibold',
+                      active ? 'text-brand-700' : 'text-zinc-800',
+                    )}
+                  >
+                    {c.title}
+                  </span>
+                  <span className="block text-xs text-zinc-500">
                     {c.messages} message{c.messages === 1 ? '' : 's'} ·{' '}
                     {new Date(c.updatedAt).toLocaleDateString()}
                   </span>
                 </button>
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
-                  className="px-2 text-zinc-500"
+                  className="text-zinc-400 hover:text-red-700 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 lg:focus-visible:opacity-100"
                   aria-label={`Delete conversation ${c.title}`}
                   disabled={deleting === c.id}
                   onClick={() => onDelete(c)}
                 >
-                  <Trash2 className="size-4" aria-hidden />
+                  <Trash2 aria-hidden />
                 </Button>
               </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -309,12 +414,36 @@ function ChatView({
   const textarea = useRef<HTMLTextAreaElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
   const stuckToBottom = useRef(true);
+  const stuckToPageBottom = useRef(true);
 
-  // Follow new content while the reader is at the bottom of the log.
+  // Below lg the page scrolls, not the log: remember whether the reader is at its bottom.
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      stuckToPageBottom.current = doc.scrollHeight - window.scrollY - window.innerHeight < 96;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Follow new content while the reader is at the bottom of the log (or of the page on mobile).
   useLayoutEffect(() => {
     const el = log.current;
-    if (el && stuckToBottom.current) el.scrollTop = el.scrollHeight;
-  }, [shown.length, pending?.text, pending?.question]);
+    if (!el || empty) return;
+    if (el.scrollHeight > el.clientHeight + 1) {
+      if (stuckToBottom.current) el.scrollTop = el.scrollHeight;
+    } else if (stuckToPageBottom.current && window.scrollY > 0) {
+      window.scrollTo({ top: document.documentElement.scrollHeight });
+    }
+  }, [empty, shown.length, pending?.text, pending?.question]);
+
+  // The composer grows with its text, up to a limit (then it scrolls).
+  useLayoutEffect(() => {
+    const el = textarea.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 192)}px`;
+  }, [draft]);
 
   // Focus: Stop while an answer streams (the textarea is disabled), back to the composer after.
   const wasStreaming = useRef(streaming);
@@ -327,6 +456,10 @@ function ChatView({
   const canAsk = enabled && !streaming;
   const send = () => {
     if (canAsk && draft.trim()) onAsk(draft);
+  };
+  const suggest = (question: string) => {
+    onDraft(question);
+    textarea.current?.focus();
   };
 
   return (
@@ -341,27 +474,30 @@ function ChatView({
           const el = e.currentTarget;
           stuckToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
         }}
-        className="max-h-[65vh] flex-1 space-y-4 overflow-y-auto p-5"
+        className="flex-1 space-y-6 px-4 py-5 sm:px-6 lg:min-h-0 lg:overflow-y-auto"
       >
         {empty ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 py-10 text-center">
-            <div className="space-y-1">
-              <p className="font-medium text-zinc-900">Ask about this repository</p>
-              <p className="text-sm text-zinc-500">
-                Answers cite the code and lessons they come from.
+            <div className="flex size-12 items-center justify-center rounded-full bg-brand-50">
+              <MessageSquare className="size-6 text-brand-600" aria-hidden />
+            </div>
+            <div className="max-w-sm space-y-1">
+              <p className="text-[17px] font-semibold text-zinc-900">Ask about your code</p>
+              <p className="text-sm leading-6 text-zinc-500">
+                The tutor answers from this repository and its lessons, and cites the files it used.
               </p>
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex max-w-lg flex-wrap justify-center gap-2">
               {STARTERS.map((s) => (
-                <Button
+                <button
                   key={s}
-                  size="sm"
-                  variant="secondary"
+                  type="button"
                   disabled={!canAsk}
-                  onClick={() => onAsk(s)}
+                  onClick={() => suggest(s)}
+                  className="min-h-10 rounded-full border border-zinc-200 bg-white px-4 py-2 text-left text-sm text-zinc-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:text-zinc-400 disabled:hover:border-zinc-200 disabled:hover:bg-white"
                 >
                   {s}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
@@ -390,46 +526,71 @@ function ChatView({
       </div>
 
       <form
-        className="space-y-2 border-t border-zinc-200 p-4"
+        className="sticky bottom-0 shrink-0 rounded-b-xl border-t border-zinc-200 bg-white/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-4 lg:static lg:bg-white"
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
       >
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="mb-2 px-1 text-sm text-red-700">
             {error}
           </p>
         )}
         <label htmlFor="tutor-question" className="sr-only">
           Your question
         </label>
-        <textarea
-          id="tutor-question"
-          ref={textarea}
-          value={draft}
-          maxLength={TUTOR_MAX_QUESTION}
-          rows={3}
-          disabled={!canAsk}
-          placeholder={
-            enabled ? 'Ask about this code… (Enter to send, Shift+Enter for a new line)' : ''
-          }
-          aria-describedby="tutor-question-count"
-          onChange={(e) => onDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          className="w-full resize-y rounded-md border border-zinc-300 px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none disabled:bg-zinc-50 disabled:text-zinc-500"
-        />
-        <div className="flex items-center gap-3">
+        <div
+          className={cn(
+            'flex items-end gap-2 rounded-2xl border border-zinc-300 bg-white p-1.5 pl-4 transition-colors',
+            'focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100',
+            !canAsk && 'bg-zinc-50',
+          )}
+        >
+          <textarea
+            id="tutor-question"
+            ref={textarea}
+            value={draft}
+            maxLength={TUTOR_MAX_QUESTION}
+            rows={1}
+            disabled={!canAsk}
+            placeholder={enabled ? 'Ask about this code…' : 'The tutor is off'}
+            aria-describedby="tutor-question-hint tutor-question-count"
+            onChange={(e) => onDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            className="max-h-48 min-h-10 flex-1 resize-none bg-transparent py-2 text-[15px] leading-6 text-zinc-900 placeholder:text-zinc-400 focus:outline-none disabled:cursor-not-allowed disabled:text-zinc-500"
+          />
+          {streaming ? (
+            <Button ref={stopButton} variant="secondary" onClick={onStop}>
+              <Square className="fill-current" aria-hidden />
+              Stop
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              size="icon"
+              aria-label="Send question"
+              disabled={!canAsk || !draft.trim()}
+            >
+              <Send aria-hidden />
+            </Button>
+          )}
+        </div>
+        <div className="mt-1.5 flex items-center gap-3 px-1 text-xs text-zinc-500">
+          <span id="tutor-question-hint" className="min-w-0 truncate">
+            Answers cite your files
+            <span className="hidden sm:inline"> · Enter to send, Shift+Enter for a new line</span>
+          </span>
           <span
             id="tutor-question-count"
             className={cn(
-              'text-xs',
-              draft.length >= TUTOR_MAX_QUESTION ? 'text-red-700' : 'text-zinc-500',
+              'ml-auto shrink-0 tabular-nums',
+              draft.length >= TUTOR_MAX_QUESTION && 'text-red-700',
             )}
           >
             {draft.length}/{TUTOR_MAX_QUESTION}
@@ -437,15 +598,6 @@ function ChatView({
           <span role="status" className="sr-only">
             {streaming ? 'The tutor is answering.' : ''}
           </span>
-          {streaming ? (
-            <Button ref={stopButton} variant="secondary" className="ml-auto" onClick={onStop}>
-              Stop
-            </Button>
-          ) : (
-            <Button type="submit" className="ml-auto" disabled={!canAsk || !draft.trim()}>
-              Send
-            </Button>
-          )}
         </div>
       </form>
     </>

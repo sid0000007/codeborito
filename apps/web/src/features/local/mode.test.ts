@@ -13,7 +13,7 @@ import {
 
 const info: LocalInfo = {
   mode: 'local',
-  project: { name: 'shop', branch: 'main' },
+  project: { name: 'shop', branch: 'main', repositoryId: 'r1' },
   ai: { configured: true, label: 'Ollama · qwen2.5-coder:7b', local: true, embeddings: true },
 };
 const httpError = (status: number | null, message = `HTTP ${status}`) =>

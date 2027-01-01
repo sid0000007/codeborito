@@ -4,7 +4,7 @@ import { localInfoSchema } from './local';
 describe('localInfoSchema', () => {
   const info = {
     mode: 'local',
-    project: { name: 'shop', branch: 'main' },
+    project: { name: 'shop', branch: 'main', repositoryId: 'r1' },
     ai: { configured: true, label: 'Ollama · qwen2.5-coder:7b', local: true, embeddings: true },
   };
 

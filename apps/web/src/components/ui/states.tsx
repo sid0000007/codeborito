@@ -46,7 +46,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        'flex flex-col items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-6 py-8 text-center',
+        'flex flex-col items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-6 py-8 text-center',
         className,
       )}
     >
@@ -83,11 +83,11 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-3 rounded-lg border border-dashed border-zinc-300 px-6 py-10 text-center',
+        'flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-10 text-center',
         className,
       )}
     >
-      <Icon className="size-6 text-zinc-400" aria-hidden />
+      <Icon className="size-6 text-brand-500" aria-hidden />
       <div className="space-y-1">
         <p className="font-medium text-zinc-900">{title}</p>
         {description ? <p className="text-sm text-zinc-500">{description}</p> : null}

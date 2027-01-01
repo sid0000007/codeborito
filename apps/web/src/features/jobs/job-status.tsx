@@ -4,11 +4,21 @@ import { Badge, type BadgeVariant } from '@/components/ui/badge';
 const variant: Record<JobRunDto['status'], BadgeVariant> = {
   pending: 'neutral',
   queued: 'neutral',
-  running: 'info',
+  running: 'primary',
   retrying: 'warning',
   succeeded: 'success',
   failed: 'danger',
   skipped: 'neutral',
+};
+
+const statusLabel: Record<JobRunDto['status'], string> = {
+  pending: 'Pending',
+  queued: 'Queued',
+  running: 'Running',
+  retrying: 'Retrying',
+  succeeded: 'Done',
+  failed: 'Failed',
+  skipped: 'Skipped',
 };
 
 const kindLabel: Record<string, string> = {
@@ -34,7 +44,8 @@ export function JobStatusBadge({ job }: { job: Pick<JobRunDto, 'status' | 'progr
   const active = job.status === 'running' || job.status === 'retrying';
   return (
     <Badge variant={variant[job.status]}>
-      {job.status}
+      {active && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current" />}
+      {statusLabel[job.status]}
       {active ? ` · ${job.progress}%` : ''}
     </Badge>
   );
@@ -44,13 +55,17 @@ export function JobProgressBar({ job }: { job: Pick<JobRunDto, 'status' | 'progr
   if (job.status !== 'running' && job.status !== 'retrying') return null;
   return (
     <div
-      className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100"
+      className="h-1 w-full overflow-hidden rounded-full bg-zinc-100"
       role="progressbar"
+      aria-label="Job progress"
       aria-valuenow={job.progress}
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className="h-full bg-sky-500 transition-all" style={{ width: `${job.progress}%` }} />
+      <div
+        className="h-full rounded-full bg-brand-500 transition-all"
+        style={{ width: `${job.progress}%` }}
+      />
     </div>
   );
 }

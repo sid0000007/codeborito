@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, FolderGit2, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { learningApi, learningKeys } from '@/features/jobs/api';
 import { JobProgressBar, JobStatusBadge, jobKindLabel } from '@/features/jobs/job-status';
@@ -37,57 +38,84 @@ export function ConnectedRepositories() {
   if (!monitored.length)
     return (
       <EmptyState
+        icon={FolderGit2}
         title="No repositories are monitored"
         description="Select a repository below. Its first sync and analysis start automatically."
       />
     );
   return (
-    <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 bg-white">
-      {monitored.map((repo) => (
-        <li key={repo.id} className="space-y-2 p-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href={`/repositories/${repo.id}`} className="font-medium underline">
-              {repo.fullName}
-            </Link>
-            {repo.latestJob && (
-              <span className="flex items-center gap-2 text-sm text-zinc-500">
-                {jobKindLabel(repo.latestJob.kind)} <JobStatusBadge job={repo.latestJob} />
+    <div className="space-y-3">
+      <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white shadow-card">
+        {monitored.map((repo) => (
+          <li key={repo.id} className="space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50">
+                <FolderGit2 className="size-5 text-brand-600" aria-hidden />
               </span>
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/repositories/${repo.id}`}
+                  className="block truncate text-[15px] font-semibold text-zinc-900 hover:text-brand-600"
+                >
+                  {repo.fullName}
+                </Link>
+                <p
+                  className="truncate text-xs text-zinc-500"
+                  title={
+                    repo.lastCheckedAt
+                      ? `${isLocal(mode) ? 'Checked' : 'Checked GitHub'} for new commits at ${new Date(repo.lastCheckedAt).toLocaleString()}`
+                      : undefined
+                  }
+                >
+                  {repo.latestSnapshot ? (
+                    <>
+                      Snapshot{' '}
+                      <span className="font-mono text-brand-600">
+                        {repo.latestSnapshot.commitSha.slice(0, 7)}
+                      </span>
+                    </>
+                  ) : (
+                    'Not synced yet'
+                  )}
+                  {repo.lastCheckedAt && ` · checked ${checkedAgo(repo.lastCheckedAt)}`}
+                </p>
+              </div>
+              <div className="flex w-full items-center gap-2 sm:w-auto">
+                {repo.latestJob && (
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-zinc-500 sm:flex-none">
+                    {jobKindLabel(repo.latestJob.kind)} <JobStatusBadge job={repo.latestJob} />
+                  </span>
+                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="ml-auto h-10 sm:h-8"
+                  disabled={sync.isPending}
+                  onClick={() => sync.mutate(repo.id)}
+                >
+                  <RefreshCw aria-hidden />
+                  Sync now
+                </Button>
+                <Link
+                  href={`/repositories/${repo.id}`}
+                  aria-label={`Open ${repo.fullName}`}
+                  className={buttonClasses({ variant: 'ghost', size: 'icon' })}
+                >
+                  <ChevronRight aria-hidden />
+                </Link>
+              </div>
+            </div>
+            {repo.latestJob && <JobProgressBar job={repo.latestJob} />}
+            {repo.latestJob?.status === 'failed' && repo.latestJob.error && (
+              <p className="rounded-lg bg-red-50 p-2.5 text-sm text-red-700">
+                {localizedMessage(repo.latestJob.error, mode)}
+              </p>
             )}
-            <span
-              className="ml-auto text-sm text-zinc-500"
-              title={
-                repo.lastCheckedAt
-                  ? `${isLocal(mode) ? 'Checked' : 'Checked GitHub'} for new commits at ${new Date(repo.lastCheckedAt).toLocaleString()}`
-                  : undefined
-              }
-            >
-              {repo.latestSnapshot
-                ? `Snapshot ${repo.latestSnapshot.commitSha.slice(0, 7)}`
-                : 'Not synced yet'}
-              {repo.lastCheckedAt && ` · checked ${checkedAgo(repo.lastCheckedAt)}`}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={sync.isPending}
-              onClick={() => sync.mutate(repo.id)}
-            >
-              Sync now
-            </Button>
-          </div>
-          {repo.latestJob && <JobProgressBar job={repo.latestJob} />}
-          {repo.latestJob?.status === 'failed' && repo.latestJob.error && (
-            <p className="text-sm text-red-700">{localizedMessage(repo.latestJob.error, mode)}</p>
-          )}
-        </li>
-      ))}
-      {sync.error && (
-        <li className="p-4">
-          <ErrorState title="Sync not started" message={sync.error.message} />
-        </li>
-      )}
-    </ul>
+          </li>
+        ))}
+      </ul>
+      {sync.error && <ErrorState title="Sync not started" message={sync.error.message} />}
+    </div>
   );
 }
 

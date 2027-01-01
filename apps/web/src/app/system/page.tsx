@@ -8,10 +8,13 @@ export default function SystemStatusPage() {
   return (
     <>
       <PageHeader
+        eyebrow="System"
         title="System status"
         description="Health of the local API and its infrastructure dependencies."
       />
-      <SystemStatusCard />
+      <div className="max-w-3xl">
+        <SystemStatusCard />
+      </div>
     </>
   );
 }

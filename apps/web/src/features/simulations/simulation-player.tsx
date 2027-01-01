@@ -2,11 +2,13 @@
 
 import type { SimulationDto } from '@app/shared';
 import { type SimActor, type SimControl, show, type Value } from '@app/simulation-engine';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Zap } from 'lucide-react';
 import { type KeyboardEvent, type ReactNode, useId } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { lineRange } from '@/features/lessons/format';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { RefList } from '@/features/diagrams/diagrams-section';
+import { CardIconTitle } from '@/features/lessons/section-heading';
 import { cn } from '@/lib/utils';
 import {
   activeActors,
@@ -23,36 +25,25 @@ export function SimulationPlayer({ simulation }: { simulation: SimulationDto }) 
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{simulation.title}</CardTitle>
-          <Badge variant="info">Simulation</Badge>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardIconTitle icon={<Zap />}>{simulation.title}</CardIconTitle>
+          <Badge variant="primary">Simulation</Badge>
         </div>
         <CardDescription>
           {simulation.method === 'llm' ? 'Generated from the lecture' : 'Code walkthrough'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5 text-sm text-zinc-800">
-        <p>{simulation.goal}</p>
+        <p className="text-[15px] leading-6 text-zinc-700">{simulation.goal}</p>
         {player ? (
           <PlayerBody player={player} />
         ) : (
-          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3">
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
             <p className="font-medium">This simulation could not be loaded.</p>
             <p className="mt-1 font-mono text-xs break-words text-zinc-500">{error}</p>
           </div>
         )}
-        {simulation.refs.length > 0 && (
-          <ul className="space-y-1 font-mono text-xs text-zinc-600">
-            {simulation.refs.map((ref) => (
-              <li
-                key={`${ref.actor}:${ref.path}:${ref.startLine}:${ref.endLine}`}
-                className="break-all"
-              >
-                {ref.label} — {ref.path}:{lineRange(ref.startLine, ref.endLine)}
-              </li>
-            ))}
-          </ul>
-        )}
+        {simulation.refs.length > 0 && <RefList refs={simulation.refs} />}
       </CardContent>
     </Card>
   );
@@ -80,7 +71,7 @@ function PlayerBody({ player }: { player: Player }) {
   return (
     <div className="space-y-5" onKeyDown={onKeyDown}>
       {sim.spec.controls.length > 0 && (
-        <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-md border border-zinc-200 bg-zinc-50 p-3">
+        <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-lg bg-zinc-50 p-3 sm:p-4">
           {sim.spec.controls.map((control) => (
             <Control
               key={control.variable}
@@ -94,33 +85,37 @@ function PlayerBody({ player }: { player: Player }) {
 
       <Stage actors={sim.spec.actors} frame={frame} />
 
-      <div className="rounded-md border border-zinc-200 p-3">
-        <p className="mb-1 text-xs font-medium text-zinc-500">
+      <div className="rounded-lg border-l-[3px] border-brand-500 bg-brand-50 px-4 py-3">
+        <p className="mb-1 text-xs font-bold tracking-wide text-brand-700 uppercase">
           {cursor < 0 ? `Ready · ${total} steps` : `Step ${cursor + 1} of ${total}`}
         </p>
-        <p aria-live="polite" className="min-h-10 leading-6">
+        <p aria-live="polite" className="min-h-12 text-[15px] leading-6 text-zinc-800">
           {frame ? frame.narration : 'Press Play or Next to start the run.'}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Playback">
-        <Button variant="secondary" size="sm" disabled={cursor < 0} onClick={player.reset}>
+        <Button variant="ghost" size="sm" disabled={cursor < 0} onClick={player.reset}>
+          <RotateCcw aria-hidden />
           Reset
         </Button>
         <Button variant="secondary" size="sm" disabled={cursor < 0} onClick={player.back}>
+          <ChevronLeft aria-hidden />
           Back
         </Button>
         <Button
           size="sm"
-          className="min-w-20"
+          className="min-w-24"
           disabled={total === 0}
           aria-pressed={player.playing}
           onClick={player.playing ? player.pause : player.play}
         >
+          {player.playing ? <Pause aria-hidden /> : <Play aria-hidden />}
           {player.playing ? 'Pause' : atEnd && cursor >= 0 ? 'Replay' : 'Play'}
         </Button>
         <Button variant="secondary" size="sm" disabled={atEnd} onClick={player.next}>
           Next
+          <ChevronRight aria-hidden />
         </Button>
       </div>
 
@@ -141,7 +136,7 @@ function PlayerBody({ player }: { player: Player }) {
 
       {total > 0 && (
         <nav aria-label="Steps">
-          <ol className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+          <ol className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
             <li>
               <TimelineButton current={cursor === -1} onClick={() => player.seek(-1)}>
                 Start
@@ -176,7 +171,7 @@ function Control({
       <label className="flex items-center gap-2 font-medium">
         <input
           type="checkbox"
-          className="size-4 accent-zinc-900"
+          className="size-4 accent-brand-500"
           checked={value === true}
           onChange={(e) => onChange(e.target.checked)}
         />
@@ -194,14 +189,14 @@ function Control({
         <input
           id={id}
           type="range"
-          className="w-32 accent-zinc-900"
+          className="w-32 accent-brand-500"
           min={values[0]}
           max={values[values.length - 1]}
           step={control.step ?? 1}
           value={current}
           onChange={(e) => onChange(Number(e.target.value))}
         />
-        <output htmlFor={id} className="w-10 font-mono text-xs">
+        <output htmlFor={id} className="w-10 font-mono text-xs text-zinc-700">
           {current}
         </output>
       </div>
@@ -214,7 +209,7 @@ function Control({
       <span aria-hidden className="font-medium">
         {control.label}
       </span>
-      <div className="inline-flex overflow-hidden rounded-md border border-zinc-300">
+      <div className="inline-flex overflow-hidden rounded-full border border-zinc-300 bg-white">
         {options.map((option) => (
           <button
             key={option}
@@ -222,10 +217,10 @@ function Control({
             aria-pressed={value === option}
             onClick={() => onChange(option)}
             className={cn(
-              'px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none focus-visible:ring-inset',
+              'px-3 py-1 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none focus-visible:ring-inset',
               value === option
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 hover:bg-zinc-100',
+                ? 'bg-brand-600 text-white'
+                : 'bg-white text-zinc-700 hover:bg-zinc-50',
             )}
           >
             {option}
@@ -262,35 +257,38 @@ function Stage({ actors, frame }: { actors: SimActor[]; frame: ReturnType<typeof
               key={actor.id}
               aria-current={acting ? 'step' : undefined}
               className={cn(
-                'rounded-md border px-3 py-2 motion-safe:transition-colors',
+                'rounded-lg border px-3 py-2 motion-safe:transition-colors',
                 acting
-                  ? 'border-sky-400 bg-sky-50 ring-2 ring-sky-400'
+                  ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500'
                   : involved
-                    ? 'border-sky-200 bg-sky-50/50'
+                    ? 'border-brand-200 bg-brand-50/50'
                     : 'border-zinc-200 bg-white',
               )}
             >
-              <p className="text-[0.7rem] tracking-wide text-zinc-500 uppercase">
+              <p className="text-[0.7rem] font-bold tracking-wide text-zinc-500 uppercase">
                 {kindLabel[actor.kind]}
               </p>
-              <p className="font-medium break-words">{actor.label}</p>
+              <p className="font-semibold break-words text-zinc-900">{actor.label}</p>
             </li>
           );
         })}
       </ul>
       <div
         className={cn(
-          'flex min-h-9 items-center justify-center rounded-md border border-dashed px-3 py-1.5 text-center',
-          message ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-zinc-200 text-zinc-400',
+          'flex min-h-9 items-center justify-center rounded-lg border border-dashed px-3 py-1.5 text-center',
+          message ? 'border-brand-300 bg-brand-50 text-zinc-800' : 'border-zinc-200 text-zinc-400',
         )}
       >
         {message ? (
           <p>
-            <span className="font-medium">{labelOf(message.from)}</span>
-            <span aria-hidden> ──▶ </span>
+            <span className="font-semibold">{labelOf(message.from)}</span>
+            <span aria-hidden className="text-brand-500">
+              {' '}
+              ──▶{' '}
+            </span>
             <span className="sr-only"> sends to </span>
-            <span className="font-medium">{labelOf(message.to)}</span>
-            <span className="text-sky-700">: {message.label}</span>
+            <span className="font-semibold">{labelOf(message.to)}</span>
+            <span className="text-brand-700">: {message.label}</span>
           </p>
         ) : (
           <p className="text-xs">No message in this step</p>
@@ -322,10 +320,10 @@ function StatePanel({
             // Remounting on each step restarts the highlight fade for changed values.
             key={isChanged ? `${name}:${highlightKey}` : name}
             className={cn(
-              'flex items-baseline justify-between gap-3 rounded-md border px-3 py-1.5',
+              'flex items-baseline justify-between gap-3 rounded-lg border px-3 py-1.5',
               isChanged
-                ? 'border-amber-300 bg-amber-50 motion-safe:animate-flash'
-                : 'border-zinc-200',
+                ? 'border-accent-500/40 bg-accent-50 motion-safe:animate-flash'
+                : 'border-zinc-200 bg-white',
             )}
           >
             <dt className="font-mono text-xs text-zinc-500">{name}</dt>
@@ -355,8 +353,8 @@ function TimelineButton({
       aria-current={current ? 'step' : undefined}
       onClick={onClick}
       className={cn(
-        'rounded px-2 py-0.5 font-mono text-xs focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:outline-none',
-        current ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200',
+        'rounded-full px-2.5 py-0.5 font-mono text-xs focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none',
+        current ? 'bg-brand-600 text-white' : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200',
       )}
     >
       {children}

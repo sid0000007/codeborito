@@ -9,7 +9,18 @@ import { mermaidRenderId } from './mermaid-id';
 let mermaidPromise: Promise<Mermaid> | null = null;
 function loadMermaid(): Promise<Mermaid> {
   mermaidPromise ??= import('mermaid').then(({ default: mermaid }) => {
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      // Matches the design tokens: brand-50 nodes, brand-500 borders, blue-grey lines, Open Sans.
+      theme: 'base',
+      themeVariables: {
+        primaryColor: '#f1f7f6',
+        primaryBorderColor: '#299a8d',
+        lineColor: '#454f5b',
+        fontFamily: 'var(--font-open-sans), ui-sans-serif, system-ui, sans-serif',
+      },
+    });
     return mermaid;
   });
   return mermaidPromise;
@@ -57,8 +68,10 @@ export function MermaidDiagram({ source, title }: { source: string; title: strin
         <div className="space-y-2 text-sm">
           <p className="text-zinc-600">Diagram could not be rendered.</p>
           <details>
-            <summary className="cursor-pointer text-xs text-zinc-500">Show source</summary>
-            <pre className="mt-2 overflow-x-auto rounded-md bg-zinc-50 p-3 font-mono text-xs text-zinc-700">
+            <summary className="cursor-pointer text-xs font-semibold text-zinc-500 hover:text-zinc-700">
+              Show source
+            </summary>
+            <pre className="mt-2 overflow-x-auto rounded-lg border border-zinc-200 bg-white p-3 font-mono text-xs text-zinc-700">
               {source}
             </pre>
           </details>
