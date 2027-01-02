@@ -2,6 +2,10 @@
 
 **Learn software engineering from your own code.**
 
+[![Watch the codeborito launch film](docs/media/codeborito-launch-poster.jpg)](docs/media/codeborito-launch-landscape.mp4)
+
+▶ Watch the launch film: [16:9](docs/media/codeborito-launch-landscape.mp4) · [portrait](docs/media/codeborito-launch-portrait.mp4)
+
 ```mermaid
 flowchart LR
     R["📁 Your code<br/>(git project)"] --> C["⚙️ codeborito<br/>runs on your machine"]
