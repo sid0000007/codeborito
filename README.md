@@ -69,6 +69,22 @@ It opens a panel at `http://127.0.0.1:4321`. Run `codeborito doctor` to check yo
 Set it in your shell or the project's `.env`. Without AI you still get the stage detection and
 code facts. Lessons and the tutor need a model.
 
+### Run it fully local with Ollama
+
+```bash
+brew install ollama                 # or the app from ollama.com
+ollama serve                        # start the server (or open the Ollama app)
+ollama pull qwen2.5-coder:7b        # writes lessons, diagrams and tutor answers
+ollama pull nomic-embed-text        # indexes your code for search
+
+CODEBORITO_AI_PROVIDER=ollama codeborito doctor   # check: Model ok, Embedding ok
+CODEBORITO_AI_PROVIDER=ollama codeborito          # run it in your project
+```
+
+Models load on first use and unload after about 5 minutes idle. `ollama ps` shows what is
+loaded, `ollama stop <model>` frees its memory, and quitting the Ollama app (or Ctrl+C on
+`ollama serve`) turns it off.
+
 ## Under the hood
 
 ```mermaid
